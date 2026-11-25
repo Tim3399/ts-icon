@@ -13,6 +13,9 @@
         "webSearch": "cached",
         "maxThreads": 4
     },
+    "update": {
+        "omit": [".github/workflows/agent-team-format.yml"]
+    },
     "project": {
         "name": "ts-icon",
         "testCommand": "npm test -- --runInBand"
