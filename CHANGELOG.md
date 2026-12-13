@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-13
+
 ### Changed
 
 - Banner editor: when the crop frame already covers the minimum width of 500 source pixels, "Zoom in" magnifies the image and the frame together until the frame reaches the edge of the stage, instead of being locked (T-144).
