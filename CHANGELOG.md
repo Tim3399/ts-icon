@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Banner editor: when the crop frame already covers the minimum width of 500 source pixels, "Zoom in" magnifies the image and the frame together until the frame reaches the edge of the stage, instead of being locked (T-144).
+- Channel Wallpaper: the hint under "Generate channels" names the step that helps (wait for the preview, fix the fields, try again or refresh the preview) and asks for a source image only when none is set (T-147).
+
 ## [0.12.0] - 2026-11-16
 
 ### Added

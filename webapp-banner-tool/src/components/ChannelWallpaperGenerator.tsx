@@ -70,6 +70,14 @@ function formData(file: File | null, sourceImageUrl: string, options: Options): 
     if (value !== null && value !== "") body.append(key, String(value));
   return body;
 }
+type WallpaperEmptyState = "loading" | "fields" | "error" | "stale";
+// The hint under "Generate channels" while there are no preview rows but a source is set.
+const EMPTY_HINTS: Record<WallpaperEmptyState, string> = {
+  loading: "The preview is loading.",
+  fields: "Fix the highlighted fields to enable generating.",
+  error: "Try the preview again to enable generating.",
+  stale: "Refresh the preview to enable generating.",
+};
 // Key order matters: useFieldErrors focuses the first of these that carries a
 // message, so this list is kept in visual form order.
 const FIELD_IDS = {
@@ -448,6 +456,17 @@ export default function ChannelWallpaperGenerator() {
   };
 
   const blocked = Object.keys(fieldErrors).length > 0 || Boolean(fileError);
+  // One state for the empty canvas; the tile and the hint under "Generate channels" follow it.
+  const emptyState: WallpaperEmptyState | null =
+    !hasSource || rows.length > 0
+      ? null
+      : previewLoading
+        ? "loading"
+        : blocked
+          ? "fields"
+          : previewError
+            ? "error"
+            : "stale";
   const names = rowNames(options.namePrefix.trim() || "Wallpaper", rows);
   const sourceName = file ? file.name : sourceLabel(sourceImageUrl);
   const undoCopy = undoTarget && {
@@ -589,10 +608,10 @@ export default function ChannelWallpaperGenerator() {
             </div>
           </div>
         )}
-        {hasSource && rows.length === 0 && previewLoading && (
+        {emptyState === "loading" && (
           <StateTile icon="refresh" title="Slicing preview…" role="status" />
         )}
-        {hasSource && previewError && (
+        {emptyState === "error" && (
           <StateTile
             icon="alert"
             title="Couldn't slice the image."
@@ -602,7 +621,7 @@ export default function ChannelWallpaperGenerator() {
             {previewError}
           </StateTile>
         )}
-        {!previewLoading && hasSource && !previewError && !issue && rows.length === 0 && (
+        {emptyState === "stale" && (
           <StateTile
             icon="refresh"
             title="No current preview"
@@ -611,7 +630,7 @@ export default function ChannelWallpaperGenerator() {
             The last preview no longer matches these settings.
           </StateTile>
         )}
-        {hasSource && issue && rows.length === 0 && !previewLoading && (
+        {emptyState === "fields" && (
           <StateTile icon="alert" title="Fix the highlighted fields to see the bands.">
             The inspector shows what to change.
           </StateTile>
@@ -870,7 +889,9 @@ export default function ChannelWallpaperGenerator() {
               <p className="wallpaper-hint">
                 {rows.length > 0
                   ? `Creates ${rows.length} channel${rows.length === 1 ? "" : "s"} on the server. You can undo it in Recent operations.`
-                  : "Add a source image to enable generating."}
+                  : emptyState
+                    ? EMPTY_HINTS[emptyState]
+                    : "Add a source image to enable generating."}
               </p>
             </InspectorSection>
           </div>
