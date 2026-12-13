@@ -52,6 +52,15 @@ interface WallpaperMock {
   previewFail?: boolean;
 }
 
+const GENERATED_RUN = {
+  runId: "run-new",
+  requestId: "r-new",
+  status: "completed",
+  createdChannels: [{ cid: "41", name: "Wallpaper 1", kind: "art", depth: 0 }],
+  rowCount: 1,
+  createdAt: "2026-11-14T13:00:00.000Z",
+};
+
 async function mockWallpaper(page: Page, options: WallpaperMock = {}) {
   await mockApi(page);
   const png = await bannerPng(page, 200);
@@ -60,6 +69,9 @@ async function mockWallpaper(page: Page, options: WallpaperMock = {}) {
     options.runsFail
       ? route.fulfill({ status: 500, json: { message: "Recent operations are unavailable." } })
       : route.fulfill({ json: { runs: options.runs ?? [] } }),
+  );
+  await page.route(`${ADMIN_API}/images-local/channel-wallpaper`, (route) =>
+    route.request().method() === "POST" ? route.fulfill({ json: GENERATED_RUN }) : route.fallback(),
   );
   await page.route(`${ADMIN_API}/images-local/channel-wallpaper/preview`, (route) =>
     options.previewFail
@@ -153,6 +165,23 @@ test("error states (preview and operations) meet the design rules", async ({ pag
     }),
   ).toHaveCount(2);
   await expectDesignRules(page);
+});
+
+test("after a completed generation the hint asks to refresh the preview, not for a source", async ({
+  page,
+}) => {
+  await mockWallpaper(page);
+  await open(page);
+  await addSource(page);
+  await expect(page.getByAltText("channel row").first()).toBeVisible();
+  await page.getByRole("button", { name: "Generate channels" }).click();
+  await expect(page.getByText("Created 1 channel(s).").first()).toBeVisible();
+  const hint = page
+    .getByRole("button", { name: "Generate channels" })
+    .locator("xpath=following-sibling::p");
+  await expect(hint).toHaveText("Refresh the preview to enable generating.");
+  await expect(hint).not.toContainText("Add a source image");
+  await expect(page.getByText("No current preview")).toBeVisible();
 });
 
 test("Undo asks for confirmation in a dialog, and Cancel keeps the run", async ({ page }) => {
