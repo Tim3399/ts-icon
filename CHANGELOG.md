@@ -6,6 +6,7 @@
 
 - Banner editor: when the crop frame already covers the minimum width of 500 source pixels, "Zoom in" magnifies the image and the frame together until the frame reaches the edge of the stage, instead of being locked (T-144).
 - Channel Wallpaper: the hint under "Generate channels" names the step that helps (wait for the preview, fix the fields, try again or refresh the preview) and asks for a source image only when none is set (T-147).
+- The repository follows the 1.5.0 package standard: 4-space indentation in all formatted files (one formatting-only reformat commit, listed in `.git-blame-ignore-revs`), editorconfig-checker as part of `npm run check:format`, and `docs/PROJECT_PROFILE.md` with versions per scope and a CI/CD section (T-146).
 
 ### Security
 
