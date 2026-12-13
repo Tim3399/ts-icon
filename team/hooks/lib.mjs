@@ -258,7 +258,8 @@ export function withRegistryLock(fn, { timeoutMs = 5000 } = {}) {
         }
         if (Date.now() >= until) {
             // F-v031-4: without a lock file no other process holds it; name the real error instead.
-            if (!fs.existsSync(REGISTRY_LOCK))
+            // EEXIST means busy even if the holder released the lock just now (D-278).
+            if (lastCode !== "EEXIST" && !fs.existsSync(REGISTRY_LOCK))
                 fail(
                     `The team registry is locked: ${REGISTRY_LOCK} could not be created for more than ${Math.round(timeoutMs / 1000)} s (last error: ${lastCode}). ${REGISTRY} stays unchanged. Check the access rights on ${path.dirname(REGISTRY_LOCK)}.`,
                 );

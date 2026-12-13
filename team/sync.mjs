@@ -23,6 +23,7 @@ import { KB_PLACEHOLDER, mainCheckoutDir, resolveKbRoot } from "./hooks/kb-root.
 import {
     LANGUAGE_RULE,
     MARKER,
+    MIGRATE_REMOTE_CONTROL,
     codexConfigErrors,
     hasMarker,
     POOL_TEXTS,
@@ -30,6 +31,7 @@ import {
     poolPlaceholders,
     renderPoolPlaceholders,
     rewritePoolTexts,
+    sameJson,
     roleOverrideErrors,
     TEAM_PANEL_MARKETPLACE,
     TEAM_PANEL_PLUGIN,
@@ -511,7 +513,8 @@ const SESSION_TOOLS_DENY = [
     "mcp__ccd_session_mgmt__set_session_fast_mode",
     "mcp__ccd_session__move_to_cloud",
 ];
-// Team-owned deny entries of older versions: sync removes exactly these (T-138: Remote Control on is allowed).
+// Team-owned deny entries of older versions (T-138: Remote Control on is allowed). sync removes exactly these, once
+// (T-139): an entry the project adds afterwards stays.
 const SESSION_TOOLS_DENY_OLD = ["mcp__ccd_session_mgmt__set_remote_control"];
 
 function hookCommand(script) {
@@ -561,7 +564,9 @@ function claudeSettings(existing) {
         ...[testRule(testCommand)].filter(Boolean),
     ]);
     s.permissions.deny = merge(
-        (s.permissions.deny ?? []).filter((r) => !SESSION_TOOLS_DENY_OLD.includes(r)),
+        (s.permissions.deny ?? []).filter(
+            (r) => !(migrateRemoteControl && SESSION_TOOLS_DENY_OLD.includes(r)),
+        ),
         SESSION_TOOLS_DENY,
     );
 
@@ -776,6 +781,16 @@ const roles = roleFiles
 }
 
 const outputs = new Map(); // relative path -> content
+const MANIFEST_FILE = "team/.agent-team.json";
+let manifest = null;
+try {
+    manifest = JSON.parse(fs.readFileSync(path.join(REPO, MANIFEST_FILE), "utf8"));
+} catch {
+    manifest = null; // no manifest (project without agent-team): only the files themselves, no migration
+}
+let manifestChanged = false;
+const migrateRemoteControl =
+    Array.isArray(manifest?.migrate) && manifest.migrate.includes(MIGRATE_REMOTE_CONTROL);
 const generatedDirs = [];
 
 if (targets.includes("claude")) {
@@ -790,6 +805,11 @@ if (targets.includes("claude")) {
         ? JSON.parse(fs.readFileSync(settingsPath, "utf8"))
         : null;
     outputs.set(".claude/settings.json", claudeSettings(existing));
+    if (migrateRemoteControl) {
+        manifest.migrate = manifest.migrate.filter((m) => m !== MIGRATE_REMOTE_CONTROL);
+        if (!manifest.migrate.length) delete manifest.migrate;
+        manifestChanged = true;
+    }
 }
 outputs.set("team/roles.json", rolesJson(roles));
 
@@ -816,16 +836,8 @@ outputs.set("team/roles.json", rolesJson(roles));
 // package; after a pool change sync brings exactly these texts up to date (rules in sync-rules.mjs).
 // The project block stays untouched. A file that was the package version (manifest hash) stays one:
 // its manifest hash follows, so update does not take it for locally changed. Never the KB.
-const MANIFEST_FILE = "team/.agent-team.json";
 {
     const values = poolPlaceholders(POOLS);
-    let manifest = null;
-    try {
-        manifest = JSON.parse(fs.readFileSync(path.join(REPO, MANIFEST_FILE), "utf8"));
-    } catch {
-        manifest = null; // no manifest (project without agent-team): only the files themselves
-    }
-    let manifestChanged = false;
     for (const rel of Object.keys(POOL_TEXTS)) {
         const abs = path.join(REPO, rel);
         if (!fs.existsSync(abs)) continue;
@@ -928,6 +940,8 @@ for (const [rel, content] of outputs) {
     const abs = path.join(REPO, rel);
     const old = fs.existsSync(abs) ? fs.readFileSync(abs, "utf8").replace(/\r\n/g, "\n") : null;
     if (old === content) continue;
+    // JSON that only a project formatter laid out differently is current (T-172)
+    if (rel === TEAM_PANEL_MARKETPLACE && old !== null && sameJson(old, content)) continue;
     changed++;
     if (checkOnly) {
         console.log(`outdated: ${rel}`);

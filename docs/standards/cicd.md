@@ -132,7 +132,9 @@ reason.
 19a. **MUST. Raise the version only through `set-version`.** The version is raised with
 `agent-team set-version <patch|minor|major|x.y.z>` or an equivalent project script, never by
 hand. The script requires a clean work tree (only the changelog may differ) and a target version
-strictly greater than the current version and the highest existing tag. Only stable versions (`x.y.z`) are accepted; pre-release identifiers are rejected by design. Order: write the
+strictly greater than the current version and than the highest existing tag of its own `x.y` line
+(a line without a tag: than the highest existing tag of all), so that an older line can be patched
+after a newer minor. Only stable versions (`x.y.z`) are accepted; pre-release identifiers are rejected by design. Order: write the
 changelog draft, write the version files provisionally with the new version, run the
 verification entry point (tests and format check) against exactly this state, roll back on red.
 In short: provisionally write → verify → roll back.
@@ -279,7 +281,9 @@ introduced with a counter-test (rule 3).
     creates such a branch renames it before anything is pushed. The legacy branches
     `release/0.1.x` and `release/0.2.x` stay as history.
 50. **MUST. Enforcement.** A PreToolUse hook checks the name at `git checkout -b`, `git switch -c`,
-    `git branch <name>`, `git branch -m` and `git worktree add -b` and blocks a deviation with a
+    `git branch <name>`, `git branch -m` and `git worktree add -b`, also with grouped short flags
+    (`-qb`, `-qc`, `-tb`), at `git checkout`/`git switch` with `--track`/`-t <remote>/<name>` and at
+    `git worktree add <path>` (the branch is the last path segment), and blocks a deviation with a
     hint. `agent-team check-branch` checks the current branch and runs in CI (on
     `GITHUB_HEAD_REF` or `GITHUB_REF_NAME`; tag runs pass). Like every gate it is introduced with
     a counter-test (rule 3).

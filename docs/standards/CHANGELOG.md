@@ -7,6 +7,14 @@ recorded here.
 
 ## [Unreleased]
 
+### Changed
+
+- Rule 19a: the target version of `set-version` is greater than the highest tag of its own `x.y`
+  line (a line without a tag: than the highest tag of all), as the release workflow compares it,
+  so an older line can be patched after a newer minor.
+- Rule 50 clarified: the branch forms the hook checks are listed (grouped short flags, `--track`,
+  `git worktree add <path>`).
+
 ## [1.5.0] - 2026-11-08
 
 ### Added

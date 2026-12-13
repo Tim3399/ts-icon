@@ -97,8 +97,9 @@ async function poll($: EngineInterface) {
             if (entry.kind !== "file" || !entry.name.endsWith(".json")) continue;
             const id = entry.name.slice(0, -".json".length);
             mtimes[id] = entry.mtimeMs;
-            if (sendMtimes[id] === entry.mtimeMs && id in next.sends) {
-                sends[id] = next.sends[id];
+            const known = next.sends[id];
+            if (sendMtimes[id] === entry.mtimeMs && typeof known === "number") {
+                sends[id] = known;
                 continue;
             }
             const value = await readJson($, `${dir}/${entry.name}`);
@@ -156,7 +157,7 @@ export const register: Register = (on) => {
     on("ui.render", { component: "Pane", requestId: PANE }, async ($, e) => {
         const { Box, Text } = $.ui.resolve(e);
         const snap = await read($, snapshot);
-        const view = buildView(snap.status as any, snap.sends, snap.sessionId);
+        const view = buildView(snap.status, snap.sends, snap.sessionId);
         // props spread, so a normal row has no color prop at all
         const tint = (level: string) =>
             level === "blocked" ? { color: "error" } : level === "warn" ? { color: "warning" } : {};
