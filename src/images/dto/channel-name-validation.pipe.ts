@@ -24,15 +24,15 @@ export const MAX_CHANNEL_NAME_LENGTH = 100;
  */
 @Injectable()
 export class ChannelNameValidationPipe implements PipeTransform<string, string> {
-  transform(value: string): string {
-    if (typeof value !== "string" || value.trim().length === 0) {
-      throw new BadRequestException("channelName must not be empty");
+    transform(value: string): string {
+        if (typeof value !== "string" || value.trim().length === 0) {
+            throw new BadRequestException("channelName must not be empty");
+        }
+        if (value.length > MAX_CHANNEL_NAME_LENGTH) {
+            throw new BadRequestException(
+                `channelName must not exceed ${MAX_CHANNEL_NAME_LENGTH} characters`,
+            );
+        }
+        return value;
     }
-    if (value.length > MAX_CHANNEL_NAME_LENGTH) {
-      throw new BadRequestException(
-        `channelName must not exceed ${MAX_CHANNEL_NAME_LENGTH} characters`,
-      );
-    }
-    return value;
-  }
 }

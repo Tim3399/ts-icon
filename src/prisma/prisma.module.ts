@@ -4,8 +4,8 @@ import { MetricsModule } from "../metrics/metrics.module";
 
 @Global()
 @Module({
-  imports: [MetricsModule],
-  providers: [PrismaService],
-  exports: [PrismaService],
+    imports: [MetricsModule],
+    providers: [PrismaService],
+    exports: [PrismaService],
 })
 export class PrismaModule {}

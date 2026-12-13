@@ -7,7 +7,7 @@ import type { Channel } from "../api/types";
  * by-id URL – T-142-F4, F-142-31), else its banner URL, else none.
  */
 export function channelBanner(channel: Channel, revision?: string | number) {
-  return channel.hasImage || channel.hasFallback
-    ? channelImageUrl(channel, revision)
-    : (channel.bannerGfxUrl ?? null);
+    return channel.hasImage || channel.hasFallback
+        ? channelImageUrl(channel, revision)
+        : (channel.bannerGfxUrl ?? null);
 }

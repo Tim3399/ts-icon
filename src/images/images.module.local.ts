@@ -8,8 +8,13 @@ import { ImagesService } from "./images.service";
 import { MetricsModule } from "../metrics/metrics.module";
 
 @Module({
-  imports: [MetricsModule],
-  controllers: [ChannelWallpaperController, ImagesLocalController],
-  providers: [ImagesService, ChannelWallpaperService, TeamSpeakChannelsService, ImageImportService],
+    imports: [MetricsModule],
+    controllers: [ChannelWallpaperController, ImagesLocalController],
+    providers: [
+        ImagesService,
+        ChannelWallpaperService,
+        TeamSpeakChannelsService,
+        ImageImportService,
+    ],
 })
 export class ImagesModuleLocal {}

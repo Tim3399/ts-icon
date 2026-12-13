@@ -10,7 +10,7 @@ import { MetricsController } from "./metrics.controller";
  * `public` app, which has no such guard to inherit from).
  */
 @Module({
-  imports: [MetricsModule],
-  controllers: [MetricsController],
+    imports: [MetricsModule],
+    controllers: [MetricsController],
 })
 export class MetricsAdminModule {}

@@ -8,19 +8,19 @@ import { configureHttp } from "./http/configure-http";
 import { inputValidation } from "./http/input-validation";
 
 async function bootstrap() {
-  validateDatabaseConfig();
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    bodyParser: false,
-    logger: new AppLogger({ json: process.env.NODE_ENV === "production", logLevel: LOG_LEVEL }),
-  });
-  configureHttp(app);
-  app.enableShutdownHooks();
-  const trustedProxies = getTrustedProxies();
-  app.set("trust proxy", trustedProxies.length ? trustedProxies : false);
-  app.useGlobalPipes(inputValidation());
-  await app.listen(IMG_WEB_PORT);
+    validateDatabaseConfig();
+    const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+        bodyParser: false,
+        logger: new AppLogger({ json: process.env.NODE_ENV === "production", logLevel: LOG_LEVEL }),
+    });
+    configureHttp(app);
+    app.enableShutdownHooks();
+    const trustedProxies = getTrustedProxies();
+    app.set("trust proxy", trustedProxies.length ? trustedProxies : false);
+    app.useGlobalPipes(inputValidation());
+    await app.listen(IMG_WEB_PORT);
 }
 void bootstrap().catch((error: unknown) => {
-  console.error("Fatal error during bootstrap:", error);
-  process.exit(1);
+    console.error("Fatal error during bootstrap:", error);
+    process.exit(1);
 });

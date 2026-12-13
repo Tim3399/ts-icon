@@ -2,10 +2,10 @@ const HOSTNAME = typeof window !== "undefined" ? window.location.hostname : "";
 const IS_LOCALHOST = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(HOSTNAME);
 const cleanBase = (value: string) => value.replace(/\/+$/, "");
 const PUBLIC_API_URL = cleanBase(
-  import.meta.env.VITE_PUBLIC_API_URL ?? (IS_LOCALHOST ? "http://localhost:3000" : ""),
+    import.meta.env.VITE_PUBLIC_API_URL ?? (IS_LOCALHOST ? "http://localhost:3000" : ""),
 );
 const ADMIN_API_URL = cleanBase(
-  import.meta.env.VITE_ADMIN_API_URL ?? (IS_LOCALHOST ? "http://localhost:3001" : "/admin-api"),
+    import.meta.env.VITE_ADMIN_API_URL ?? (IS_LOCALHOST ? "http://localhost:3001" : "/admin-api"),
 );
 
 export const API_URL = `${ADMIN_API_URL}/images-local/`;
@@ -26,8 +26,8 @@ export const CHANNEL_WALLPAPER_UNDO_URL = `${ADMIN_API_URL}/images-local/channel
 // VITE_KEYCLOAK_ENABLED is ignored and authentication is always required.
 
 export const KEYCLOAK_ENABLED = IS_LOCALHOST
-  ? import.meta.env.VITE_KEYCLOAK_ENABLED !== "false"
-  : true;
+    ? import.meta.env.VITE_KEYCLOAK_ENABLED !== "false"
+    : true;
 export const KEYCLOAK_URL = import.meta.env.VITE_KEYCLOAK_URL || "http://localhost:8080";
 export const KEYCLOAK_REALM = import.meta.env.VITE_KEYCLOAK_REALM || "ts-icon";
 export const KEYCLOAK_CLIENT_ID = import.meta.env.VITE_KEYCLOAK_CLIENT_ID || "webapp-banner-tool";

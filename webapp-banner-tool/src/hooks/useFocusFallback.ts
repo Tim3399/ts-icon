@@ -13,22 +13,22 @@ import { useCallback, useLayoutEffect, useRef } from "react";
  * state change that follows it; the caller changes state when it releases.
  */
 export function useFocusFallback(fallback: () => HTMLElement | null | undefined) {
-  const holds = useRef(0);
-  const releases = useRef(0);
-  const target = useRef(fallback);
-  target.current = fallback;
-  useLayoutEffect(() => {
-    if (holds.current === 0) return;
-    const active = document.activeElement;
-    if (!active || active === document.body) target.current()?.focus();
-    holds.current = Math.max(0, holds.current - releases.current);
-    releases.current = 0;
-  });
-  const hold = useCallback(() => {
-    holds.current += 1;
-  }, []);
-  const release = useCallback(() => {
-    releases.current += 1;
-  }, []);
-  return { hold, release };
+    const holds = useRef(0);
+    const releases = useRef(0);
+    const target = useRef(fallback);
+    target.current = fallback;
+    useLayoutEffect(() => {
+        if (holds.current === 0) return;
+        const active = document.activeElement;
+        if (!active || active === document.body) target.current()?.focus();
+        holds.current = Math.max(0, holds.current - releases.current);
+        releases.current = 0;
+    });
+    const hold = useCallback(() => {
+        holds.current += 1;
+    }, []);
+    const release = useCallback(() => {
+        releases.current += 1;
+    }, []);
+    return { hold, release };
 }

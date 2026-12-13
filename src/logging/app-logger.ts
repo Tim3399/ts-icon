@@ -4,17 +4,17 @@ import { getRequestId } from "./request-context";
 import { resolveEnabledLogLevels } from "./log-level";
 
 export interface AppLoggerOptions {
-  /** Emit one JSON object per line instead of the colored text format. */
-  json: boolean;
-  /** Minimum severity to print; everything less severe is suppressed. */
-  logLevel: LogLevel;
+    /** Emit one JSON object per line instead of the colored text format. */
+    json: boolean;
+    /** Minimum severity to print; everything less severe is suppressed. */
+    logLevel: LogLevel;
 }
 
 interface PrintAsJsonOptions {
-  context: string;
-  logLevel: LogLevel;
-  writeStreamType?: "stdout" | "stderr";
-  errorStack?: unknown;
+    context: string;
+    logLevel: LogLevel;
+    writeStreamType?: "stdout" | "stderr";
+    errorStack?: unknown;
 }
 
 /**
@@ -23,13 +23,13 @@ interface PrintAsJsonOptions {
  * logger does for the same reason.
  */
 function jsonReplacer(_key: string, value: unknown): unknown {
-  if (value instanceof Error) {
-    return value.stack ?? value.message;
-  }
-  if (typeof value === "bigint") {
-    return value.toString();
-  }
-  return value;
+    if (value instanceof Error) {
+        return value.stack ?? value.message;
+    }
+    if (typeof value === "bigint") {
+        return value.toString();
+    }
+    return value;
 }
 
 /**
@@ -49,50 +49,50 @@ function jsonReplacer(_key: string, value: unknown): unknown {
  * mode, to splice the current request id in next to the logger context).
  */
 export class AppLogger extends ConsoleLogger {
-  constructor({ json, logLevel }: AppLoggerOptions) {
-    super({
-      json,
-      logLevels: resolveEnabledLogLevels(logLevel),
-    });
-  }
-
-  /**
-   * Human-readable mode: appends the current request id (if any) right
-   * after the logger context, e.g. `[HealthService] [a1b2c3d4-...] `.
-   * Falls back to the unmodified context formatting outside of any request
-   * (e.g. bootstrap logs), where there is no request id to show.
-   */
-  protected formatContext(context: string): string {
-    const base = super.formatContext(context);
-    const requestId = getRequestId();
-    return requestId ? `${base}[${requestId}] ` : base;
-  }
-
-  /**
-   * JSON mode: one self-contained JSON object per log line, always
-   * including `timestamp`/`level`/`message`, and `context`/`requestId`/
-   * `stack` whenever they're actually available. Deliberately written from
-   * scratch rather than delegating to `ConsoleLogger`'s own `printAsJson`
-   * (which has no request id to add and writes directly to the stream
-   * itself, leaving nothing to post-process).
-   */
-  protected printAsJson(message: unknown, options: PrintAsJsonOptions): void {
-    const entry: Record<string, unknown> = {
-      timestamp: new Date().toISOString(),
-      level: options.logLevel,
-      context: options.context || undefined,
-      message,
-      requestId: getRequestId(),
-      stack: options.errorStack,
-    };
-
-    for (const key of Object.keys(entry)) {
-      if (entry[key] === undefined) {
-        delete entry[key];
-      }
+    constructor({ json, logLevel }: AppLoggerOptions) {
+        super({
+            json,
+            logLevels: resolveEnabledLogLevels(logLevel),
+        });
     }
 
-    const stream = options.writeStreamType ?? "stdout";
-    process[stream].write(`${JSON.stringify(entry, jsonReplacer)}\n`);
-  }
+    /**
+     * Human-readable mode: appends the current request id (if any) right
+     * after the logger context, e.g. `[HealthService] [a1b2c3d4-...] `.
+     * Falls back to the unmodified context formatting outside of any request
+     * (e.g. bootstrap logs), where there is no request id to show.
+     */
+    protected formatContext(context: string): string {
+        const base = super.formatContext(context);
+        const requestId = getRequestId();
+        return requestId ? `${base}[${requestId}] ` : base;
+    }
+
+    /**
+     * JSON mode: one self-contained JSON object per log line, always
+     * including `timestamp`/`level`/`message`, and `context`/`requestId`/
+     * `stack` whenever they're actually available. Deliberately written from
+     * scratch rather than delegating to `ConsoleLogger`'s own `printAsJson`
+     * (which has no request id to add and writes directly to the stream
+     * itself, leaving nothing to post-process).
+     */
+    protected printAsJson(message: unknown, options: PrintAsJsonOptions): void {
+        const entry: Record<string, unknown> = {
+            timestamp: new Date().toISOString(),
+            level: options.logLevel,
+            context: options.context || undefined,
+            message,
+            requestId: getRequestId(),
+            stack: options.errorStack,
+        };
+
+        for (const key of Object.keys(entry)) {
+            if (entry[key] === undefined) {
+                delete entry[key];
+            }
+        }
+
+        const stream = options.writeStreamType ?? "stdout";
+        process[stream].write(`${JSON.stringify(entry, jsonReplacer)}\n`);
+    }
 }

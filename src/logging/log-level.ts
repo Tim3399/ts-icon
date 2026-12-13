@@ -18,9 +18,9 @@ const LOG_LEVEL_ORDER: LogLevel[] = ["verbose", "debug", "log", "warn", "error",
  * the known set, rather than silently logging nothing.
  */
 export function resolveEnabledLogLevels(minLevel: LogLevel): LogLevel[] {
-  const index = LOG_LEVEL_ORDER.indexOf(minLevel);
-  if (index === -1) {
-    return LOG_LEVEL_ORDER;
-  }
-  return LOG_LEVEL_ORDER.slice(index);
+    const index = LOG_LEVEL_ORDER.indexOf(minLevel);
+    if (index === -1) {
+        return LOG_LEVEL_ORDER;
+    }
+    return LOG_LEVEL_ORDER.slice(index);
 }

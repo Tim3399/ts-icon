@@ -9,8 +9,8 @@ import { PrivateNetworkGuard } from "./private-network.guard";
  * authentication at all by design.
  */
 @Module({
-  imports: [MetricsModule],
-  controllers: [PublicMetricsController],
-  providers: [PrivateNetworkGuard],
+    imports: [MetricsModule],
+    controllers: [PublicMetricsController],
+    providers: [PrivateNetworkGuard],
 })
 export class MetricsPublicModule {}

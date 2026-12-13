@@ -1,0 +1,6 @@
+{
+    "Disable": {
+        "IndentSize": true
+    },
+    "Exclude": ["^team/", "^\\.claude/", "^docs/standards/", "^AGENTS\\.md$", "^CLAUDE\\.md$"]
+}

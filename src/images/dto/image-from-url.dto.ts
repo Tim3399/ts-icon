@@ -11,18 +11,18 @@ const MAX_URL_LENGTH = 2048;
  * feed the same `normalizeChannelName()`/database-key path.
  */
 export class ImageFromUrlDto {
-  @ApiProperty({ example: "my-channel", maxLength: MAX_CHANNEL_NAME_LENGTH })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(MAX_CHANNEL_NAME_LENGTH)
-  channelName!: string;
+    @ApiProperty({ example: "my-channel", maxLength: MAX_CHANNEL_NAME_LENGTH })
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(MAX_CHANNEL_NAME_LENGTH)
+    channelName!: string;
 
-  @ApiProperty({
-    example: "https://example.com/image.png",
-    maxLength: MAX_URL_LENGTH,
-  })
-  @IsUrl()
-  @IsNotEmpty()
-  @MaxLength(MAX_URL_LENGTH)
-  url!: string;
+    @ApiProperty({
+        example: "https://example.com/image.png",
+        maxLength: MAX_URL_LENGTH,
+    })
+    @IsUrl()
+    @IsNotEmpty()
+    @MaxLength(MAX_URL_LENGTH)
+    url!: string;
 }

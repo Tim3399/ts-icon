@@ -6,27 +6,27 @@ import "./ChannelTreeRow.css";
 type BannerState = "loading" | "loaded" | "failed";
 
 export interface ChannelTreeRowProps {
-  name: string;
-  /** Tree depth; the row indents itself by it, right edges stay aligned. */
-  depth: number;
-  /** Banner drawn over the whole pill, or none. */
-  image?: string | null;
-  isSpacer?: boolean;
-  /** The channel has sub-channels right below it (a parent). */
-  hasChildren?: boolean;
-  /** Alt text for the banner; empty by default because the name is the row's text. */
-  imageAlt?: string;
-  /** A not-yet-created row from a page's PreviewOverlay. */
-  pending?: boolean;
-  /** Shown as the chosen row of a selectable tree. */
-  selected?: boolean;
-  /** Makes the row a button (the Wallpaper parent picker). */
-  onSelect?: () => void;
-  /** Lazy-load the banner (long trees). */
-  lazy?: boolean;
-  /** A short marker after the name (the editor's "New" while a crop is unsaved). */
-  marker?: string;
-  className?: string;
+    name: string;
+    /** Tree depth; the row indents itself by it, right edges stay aligned. */
+    depth: number;
+    /** Banner drawn over the whole pill, or none. */
+    image?: string | null;
+    isSpacer?: boolean;
+    /** The channel has sub-channels right below it (a parent). */
+    hasChildren?: boolean;
+    /** Alt text for the banner; empty by default because the name is the row's text. */
+    imageAlt?: string;
+    /** A not-yet-created row from a page's PreviewOverlay. */
+    pending?: boolean;
+    /** Shown as the chosen row of a selectable tree. */
+    selected?: boolean;
+    /** Makes the row a button (the Wallpaper parent picker). */
+    onSelect?: () => void;
+    /** Lazy-load the banner (long trees). */
+    lazy?: boolean;
+    /** A short marker after the name (the editor's "New" while a crop is unsaved). */
+    marker?: string;
+    className?: string;
 }
 
 /**
@@ -48,95 +48,95 @@ export interface ChannelTreeRowProps {
  * 44 px pitch, not the 30 px pill.
  */
 export function ChannelTreeRow({
-  name,
-  depth,
-  image,
-  isSpacer = false,
-  hasChildren = false,
-  imageAlt = "",
-  pending = false,
-  selected = false,
-  onSelect,
-  lazy = false,
-  marker,
-  className,
+    name,
+    depth,
+    image,
+    isSpacer = false,
+    hasChildren = false,
+    imageAlt = "",
+    pending = false,
+    selected = false,
+    onSelect,
+    lazy = false,
+    marker,
+    className,
 }: ChannelTreeRowProps) {
-  const [banner, setBanner] = useState<{ src: string; state: BannerState }>();
-  const state: BannerState | undefined = image
-    ? banner?.src === image
-      ? banner.state
-      : "loading"
-    : undefined;
-  const loaded = state === "loaded";
-  const showsBanner = Boolean(image) && state !== "failed";
-  const kind = isSpacer
-    ? loaded
-      ? "spacer"
-      : "spacer-text"
-    : hasChildren && loaded
-      ? "group"
-      : "channel";
-  const pill = (
-    <div
-      className="channel-tree-pill"
-      data-kind={kind}
-      data-pending={pending}
-      data-selected={selected}
-    >
-      {showsBanner && image && (
-        <img
-          className="channel-tree-banner"
-          src={image}
-          alt={imageAlt}
-          loading={lazy ? "lazy" : undefined}
-          onLoad={() => setBanner({ src: image, state: "loaded" })}
-          onError={() => setBanner({ src: image, state: "failed" })}
-        />
-      )}
-      <div className="channel-tree-content">
-        {kind === "channel" && (
-          <span className="channel-tree-icon">
-            <Icon name="layers" size={15} />
-          </span>
-        )}
-        <span
-          className={`channel-tree-name${kind === "spacer" ? " channel-tree-name-hidden" : ""}`}
-          title={name}
+    const [banner, setBanner] = useState<{ src: string; state: BannerState }>();
+    const state: BannerState | undefined = image
+        ? banner?.src === image
+            ? banner.state
+            : "loading"
+        : undefined;
+    const loaded = state === "loaded";
+    const showsBanner = Boolean(image) && state !== "failed";
+    const kind = isSpacer
+        ? loaded
+            ? "spacer"
+            : "spacer-text"
+        : hasChildren && loaded
+          ? "group"
+          : "channel";
+    const pill = (
+        <div
+            className="channel-tree-pill"
+            data-kind={kind}
+            data-pending={pending}
+            data-selected={selected}
         >
-          {name}
-        </span>
-        {marker && <span className="channel-tree-marker">{marker}</span>}
-      </div>
-    </div>
-  );
-  const style: CSSProperties = {
-    ...TEAMSPEAK_GEOMETRY_STYLE,
-    paddingLeft: depth * TEAMSPEAK_GEOMETRY.indent,
-  };
-  return (
-    <li
-      className={[
-        "channel-tree-row",
-        pending ? "channel-tree-row-pending" : "",
-        onSelect ? "channel-tree-row-selectable" : "",
-        className ?? "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      style={style}
-    >
-      {onSelect ? (
-        <Button
-          variant="plain"
-          className="channel-tree-button"
-          aria-pressed={selected}
-          onClick={onSelect}
+            {showsBanner && image && (
+                <img
+                    className="channel-tree-banner"
+                    src={image}
+                    alt={imageAlt}
+                    loading={lazy ? "lazy" : undefined}
+                    onLoad={() => setBanner({ src: image, state: "loaded" })}
+                    onError={() => setBanner({ src: image, state: "failed" })}
+                />
+            )}
+            <div className="channel-tree-content">
+                {kind === "channel" && (
+                    <span className="channel-tree-icon">
+                        <Icon name="layers" size={15} />
+                    </span>
+                )}
+                <span
+                    className={`channel-tree-name${kind === "spacer" ? " channel-tree-name-hidden" : ""}`}
+                    title={name}
+                >
+                    {name}
+                </span>
+                {marker && <span className="channel-tree-marker">{marker}</span>}
+            </div>
+        </div>
+    );
+    const style: CSSProperties = {
+        ...TEAMSPEAK_GEOMETRY_STYLE,
+        paddingLeft: depth * TEAMSPEAK_GEOMETRY.indent,
+    };
+    return (
+        <li
+            className={[
+                "channel-tree-row",
+                pending ? "channel-tree-row-pending" : "",
+                onSelect ? "channel-tree-row-selectable" : "",
+                className ?? "",
+            ]
+                .filter(Boolean)
+                .join(" ")}
+            style={style}
         >
-          {pill}
-        </Button>
-      ) : (
-        pill
-      )}
-    </li>
-  );
+            {onSelect ? (
+                <Button
+                    variant="plain"
+                    className="channel-tree-button"
+                    aria-pressed={selected}
+                    onClick={onSelect}
+                >
+                    {pill}
+                </Button>
+            ) : (
+                pill
+            )}
+        </li>
+    );
 }

@@ -1,7 +1,7 @@
 {
-  "extends": "./tsconfig.build.json",
-  "compilerOptions": {
-    "outDir": "./.tmp/dev-local",
-    "tsBuildInfoFile": "./.tmp/dev-local.tsbuildinfo"
-  }
+    "extends": "./tsconfig.build.json",
+    "compilerOptions": {
+        "outDir": "./.tmp/dev-local",
+        "tsBuildInfoFile": "./.tmp/dev-local.tsbuildinfo"
+    }
 }

@@ -1,0 +1,4 @@
+# Revisions that only reformat the code; git blame can skip them:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# T-146: repository-wide reformat to 4-space indentation (package standard 1.5.0)
+f490afd158837ada2732c489f4b45b317da8d522
