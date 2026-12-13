@@ -25,6 +25,7 @@ import {
 } from "../design";
 import SpacerBaseImageManager from "./SpacerBaseImageManager";
 import ChannelInspector from "./ChannelInspector";
+import { BannerImage } from "./BannerImage";
 import { usePreviewOverlay } from "../preview/PreviewOverlayContext";
 import { imageFileError } from "../api/image-file";
 import { uploadFieldError } from "../hooks/useFieldErrors";
@@ -59,8 +60,8 @@ export default function ChannelGallery() {
   const [operations, setOperations] = useState<Record<string, string>>({});
   const [revisions, setRevisions] = useState<Record<string, number>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  // Banner URLs that failed to load (404 or error): they show the quiet empty
-  // tile instead of the browser's broken-image icon (T-142-F4, F-142-28).
+  // Banner URLs that BannerImage reported as failed: the row and the inspector
+  // note it too (T-142-F4, F-142-28).
   const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set());
   const [fileErrors, setFileErrors] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
@@ -171,21 +172,17 @@ export default function ChannelGallery() {
       key: "banner",
       header: "Banner",
       className: "channel-cell-banner",
-      render: (channel) => {
-        const src = imageSrc(channel);
-        return src ? (
-          <img
-            key={revisions[channel.cid]}
-            className="channel-thumb"
-            src={src}
-            alt={channel.name}
-            loading="lazy"
-            onError={() => markBroken(src)}
-          />
-        ) : (
-          <span className="channel-thumb channel-thumb-empty">No image</span>
-        );
-      },
+      render: (channel) => (
+        <BannerImage
+          key={revisions[channel.cid]}
+          className="channel-thumb"
+          src={imageSrc(channel)}
+          alt={channel.name}
+          fallback={<span className="channel-thumb channel-thumb-empty">No image</span>}
+          lazy
+          onFailed={markBroken}
+        />
+      ),
     },
     {
       key: "image",
