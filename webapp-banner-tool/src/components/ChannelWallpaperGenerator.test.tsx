@@ -71,6 +71,65 @@ async function source() {
   });
   await act(() => vi.advanceTimersByTimeAsync(600));
 }
+describe("generate hint", () => {
+  const hint = () =>
+    screen.getByRole("button", { name: /^Generat(e channels|ing)/ }).nextElementSibling;
+  it("asks for a source image when none is set", () => {
+    page();
+    expect(hint()).toHaveTextContent("Add a source image to enable generating.");
+  });
+  it("says the preview is loading while it loads", async () => {
+    page();
+    fireEvent.change(document.getElementById("wallpaper-source-url")!, {
+      target: { value: "https://example.test/image.png" },
+    });
+    expect(hint()).toHaveTextContent("The preview is loading.");
+    expect(screen.getByText("Slicing preview…")).toBeInTheDocument();
+  });
+  it("asks to fix the highlighted fields on a local field error", async () => {
+    page();
+    await source();
+    fireEvent.change(document.getElementById("wallpaper-name-prefix")!, { target: { value: "" } });
+    expect(hint()).toHaveTextContent("Fix the highlighted fields to enable generating.");
+    expect(screen.getByText("Fix the highlighted fields to see the bands.")).toBeInTheDocument();
+  });
+  it("asks to fix the highlighted fields when the server rejects fields", async () => {
+    jsonMock.mockImplementation((url: string) =>
+      url.endsWith("/preview")
+        ? Promise.reject(
+            new ApiError("Invalid inputs", "unknown", 400, undefined, {
+              backgroundColor: ["Choose a valid color."],
+            }),
+          )
+        : Promise.resolve({ runs: [] }),
+    );
+    page();
+    await source();
+    expect(hint()).toHaveTextContent("Fix the highlighted fields to enable generating.");
+    expect(screen.getByText("Fix the highlighted fields to see the bands.")).toBeInTheDocument();
+  });
+  it("asks to try the preview again when the preview request failed", async () => {
+    jsonMock.mockImplementation((url: string) =>
+      url.endsWith("/preview")
+        ? Promise.reject(new ApiError("The server is unavailable.", "server-error", 503))
+        : Promise.resolve({ runs: [] }),
+    );
+    page();
+    await source();
+    expect(hint()).toHaveTextContent("Try the preview again to enable generating.");
+    expect(screen.getByText("Couldn't slice the image.")).toBeInTheDocument();
+  });
+  it("asks to refresh the preview after a generation", async () => {
+    page();
+    await source();
+    expect(hint()).toHaveTextContent("Creates 1 channel");
+    fireEvent.click(screen.getByRole("button", { name: "Generate channels" }));
+    await waitFor(() =>
+      expect(hint()).toHaveTextContent("Refresh the preview to enable generating."),
+    );
+    expect(screen.getByText("No current preview")).toBeInTheDocument();
+  });
+});
 describe("wallpaper operation recovery", () => {
   it("ignores an old preview response after a newer request completed", async () => {
     const responses: ((value: unknown) => void)[] = [];
