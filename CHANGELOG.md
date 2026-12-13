@@ -7,6 +7,10 @@
 - Banner editor: when the crop frame already covers the minimum width of 500 source pixels, "Zoom in" magnifies the image and the frame together until the frame reaches the edge of the stage, instead of being locked (T-144).
 - Channel Wallpaper: the hint under "Generate channels" names the step that helps (wait for the preview, fix the fields, try again or refresh the preview) and asks for a source image only when none is set (T-147).
 
+### Security
+
+- Dependency security updates so that all `npm audit` steps of CI pass again: `cross-spawn` 7.1.2, `react-router` / `react-router-dom` 7.18.7, `typescript-eslint` 8.75.0 (with its `minimatch`, `brace-expansion` and `ignore`), `terser` 5.51.4, `set-cookie-parser` 2.7.3, and `effect` 3.22.6 under `@prisma/config` through an `overrides` entry, because Prisma 7.10 pins the vulnerable 3.20.0 (T-150).
+
 ## [0.12.0] - 2026-11-16
 
 ### Added
