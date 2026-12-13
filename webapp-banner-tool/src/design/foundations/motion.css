@@ -5,17 +5,17 @@
    these tokens. */
 
 :root {
-  --motion-fast: 120ms;
-  --motion-standard: 160ms; /* D2 --motion */
-  --motion-slow: 260ms;
-  --motion-easing: cubic-bezier(0.2, 0, 0, 1);
-  --motion-easing-exit: cubic-bezier(0.4, 0, 1, 1);
+    --motion-fast: 120ms;
+    --motion-standard: 160ms; /* D2 --motion */
+    --motion-slow: 260ms;
+    --motion-easing: cubic-bezier(0.2, 0, 0, 1);
+    --motion-easing-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-fast: 0.01ms;
-    --motion-standard: 0.01ms;
-    --motion-slow: 0.01ms;
-  }
+    :root {
+        --motion-fast: 0.01ms;
+        --motion-standard: 0.01ms;
+        --motion-slow: 0.01ms;
+    }
 }

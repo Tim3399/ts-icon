@@ -335,16 +335,16 @@ to 0.01 ms, and `base.css` caps any other transition or animation the same way.
   a screen without layers or inspector leaves the slot out and the region disappears.
 - **Breakpoints (R2):**
 
-  | Width        | Layout                                                                                  |
-  | ------------ | --------------------------------------------------------------------------------------- |
-  | ≥ 1240 px    | three panels: layers (248 px), main, inspector (312 px); panels stick under the top bar |
-  | 1024–1239 px | the layer panel is an overlay drawer opened by "Show layers" in the top bar             |
-  | < 1024 px    | stacked: top bar, main, inspector, layers                                               |
+    | Width        | Layout                                                                                  |
+    | ------------ | --------------------------------------------------------------------------------------- |
+    | ≥ 1240 px    | three panels: layers (248 px), main, inspector (312 px); panels stick under the top bar |
+    | 1024–1239 px | the layer panel is an overlay drawer opened by "Show layers" in the top bar             |
+    | < 1024 px    | stacked: top bar, main, inspector, layers                                               |
 
-  The drawer toggle has `aria-expanded` and `aria-controls="studio-layers"`; Escape or a click on the
-  scrim closes it and focus returns to the toggle; a navigation closes it; while closed it is `inert`.
-  Below 1240 px the mode labels collapse to icons: the label stays the accessible name and becomes the
-  tooltip (R7). Below 1024 px the mode switcher takes its own row.
+    The drawer toggle has `aria-expanded` and `aria-controls="studio-layers"`; Escape or a click on the
+    scrim closes it and focus returns to the toggle; a navigation closes it; while closed it is `inert`.
+    Below 1240 px the mode labels collapse to icons: the label stays the accessible name and becomes the
+    tooltip (R7). Below 1024 px the mode switcher takes its own row.
 
 - `useStudioLayout()` returns `"wide" | "drawer" | "stacked"`; `studioLayout.ts` holds the two media
   queries, and `testing/layout.test.ts` keeps them equal to the widths in `StudioShell.css`.

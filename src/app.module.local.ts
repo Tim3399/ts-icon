@@ -6,6 +6,6 @@ import { HealthModule } from "./health/health.module";
 import { MetricsAdminModule } from "./metrics/metrics-admin.module";
 
 @Module({
-  imports: [AuthModule, PrismaModule, ImagesModuleLocal, HealthModule, MetricsAdminModule],
+    imports: [AuthModule, PrismaModule, ImagesModuleLocal, HealthModule, MetricsAdminModule],
 })
 export class AppModule {}

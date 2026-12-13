@@ -7,9 +7,9 @@ import { KEYCLOAK_URL, KEYCLOAK_REALM, KEYCLOAK_CLIENT_ID } from "../config";
 // there (in AuthProvider.tsx) to enforce Authorization Code Flow + PKCE
 // (S256), never implicit flow.
 const keycloak = new Keycloak({
-  url: KEYCLOAK_URL,
-  realm: KEYCLOAK_REALM,
-  clientId: KEYCLOAK_CLIENT_ID,
+    url: KEYCLOAK_URL,
+    realm: KEYCLOAK_REALM,
+    clientId: KEYCLOAK_CLIENT_ID,
 });
 
 export default keycloak;

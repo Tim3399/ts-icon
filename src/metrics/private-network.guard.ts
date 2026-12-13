@@ -1,9 +1,9 @@
 import {
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
-  Logger,
+    CanActivate,
+    ExecutionContext,
+    ForbiddenException,
+    Injectable,
+    Logger,
 } from "@nestjs/common";
 import type { Request } from "express";
 import ipaddr from "ipaddr.js";
@@ -36,11 +36,11 @@ const PRIVATE_CALLER_RANGES = new Set(["loopback", "private", "uniqueLocal", "li
  * rejected just because of how the socket happened to report it.
  */
 function normalizeCallerAddress(address: string): string {
-  try {
-    return ipaddr.process(address).toString();
-  } catch {
-    return address;
-  }
+    try {
+        return ipaddr.process(address).toString();
+    } catch {
+        return address;
+    }
 }
 
 /**
@@ -56,12 +56,12 @@ function normalizeCallerAddress(address: string): string {
  * guarding inbound access from a caller.
  */
 export function isPrivateOrLoopbackAddress(address: string): boolean {
-  const range = classifyIpRange(normalizeCallerAddress(address));
-  return range !== null && PRIVATE_CALLER_RANGES.has(range);
+    const range = classifyIpRange(normalizeCallerAddress(address));
+    return range !== null && PRIVATE_CALLER_RANGES.has(range);
 }
 
 export function isLoopbackAddress(address: string | undefined): boolean {
-  return !!address && classifyIpRange(normalizeCallerAddress(address)) === "loopback";
+    return !!address && classifyIpRange(normalizeCallerAddress(address)) === "loopback";
 }
 
 /**
@@ -78,19 +78,20 @@ export function isLoopbackAddress(address: string | undefined): boolean {
  */
 @Injectable()
 export class PrivateNetworkGuard implements CanActivate {
-  private readonly logger = new Logger(PrivateNetworkGuard.name);
+    private readonly logger = new Logger(PrivateNetworkGuard.name);
 
-  canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest<Request>();
-    const callerAddress = request.ip;
-    const forwardedWithoutTrust =
-      (request.headers?.["x-forwarded-for"] || request.headers?.forwarded) && !request.ips?.length;
-    if (forwardedWithoutTrust || !callerAddress || !isPrivateOrLoopbackAddress(callerAddress)) {
-      this.logger.warn(
-        `Rejected /metrics request from a non-private address: ${callerAddress ?? "unknown"}`,
-      );
-      throw new ForbiddenException();
+    canActivate(context: ExecutionContext): boolean {
+        const request = context.switchToHttp().getRequest<Request>();
+        const callerAddress = request.ip;
+        const forwardedWithoutTrust =
+            (request.headers?.["x-forwarded-for"] || request.headers?.forwarded) &&
+            !request.ips?.length;
+        if (forwardedWithoutTrust || !callerAddress || !isPrivateOrLoopbackAddress(callerAddress)) {
+            this.logger.warn(
+                `Rejected /metrics request from a non-private address: ${callerAddress ?? "unknown"}`,
+            );
+            throw new ForbiddenException();
+        }
+        return true;
     }
-    return true;
-  }
 }

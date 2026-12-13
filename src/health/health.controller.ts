@@ -4,11 +4,11 @@ import { Public } from "../auth/public.decorator";
 import { HealthService } from "./health.service";
 
 interface LivenessResponse {
-  status: "ok";
+    status: "ok";
 }
 
 interface ReadinessResponse {
-  status: "ok";
+    status: "ok";
 }
 
 /**
@@ -20,8 +20,8 @@ interface ReadinessResponse {
  * by HealthService instead.
  */
 interface ReadinessFailure {
-  status: "error";
-  check: "database";
+    status: "error";
+    check: "database";
 }
 
 /**
@@ -38,41 +38,41 @@ interface ReadinessFailure {
 @ApiTags("health")
 @Controller("health")
 export class HealthController {
-  constructor(private readonly healthService: HealthService) {}
+    constructor(private readonly healthService: HealthService) {}
 
-  /**
-   * Liveness: "is the process able to respond at all". Intentionally checks
-   * nothing beyond that — no database, no TeamSpeak reachability — so a
-   * slow or unreachable dependency never causes an orchestrator to restart
-   * an otherwise-healthy process. Use /health/ready for dependency checks.
-   */
-  @Public()
-  @Get("live")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Liveness probe: confirms the process is running and responsive",
-  })
-  live(): LivenessResponse {
-    return { status: "ok" };
-  }
-
-  /**
-   * Readiness: confirms the app can actually serve real traffic by
-   * exercising the database connection. Returns 503 with only a minimal,
-   * non-identifying body when unhealthy — see ReadinessFailure.
-   */
-  @Public()
-  @Get("ready")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Readiness probe: confirms the database connection is reachable",
-  })
-  async ready(): Promise<ReadinessResponse> {
-    const databaseReachable = await this.healthService.checkDatabase();
-    if (!databaseReachable) {
-      const failure: ReadinessFailure = { status: "error", check: "database" };
-      throw new ServiceUnavailableException(failure);
+    /**
+     * Liveness: "is the process able to respond at all". Intentionally checks
+     * nothing beyond that — no database, no TeamSpeak reachability — so a
+     * slow or unreachable dependency never causes an orchestrator to restart
+     * an otherwise-healthy process. Use /health/ready for dependency checks.
+     */
+    @Public()
+    @Get("live")
+    @HttpCode(HttpStatus.OK)
+    @ApiOperation({
+        summary: "Liveness probe: confirms the process is running and responsive",
+    })
+    live(): LivenessResponse {
+        return { status: "ok" };
     }
-    return { status: "ok" };
-  }
+
+    /**
+     * Readiness: confirms the app can actually serve real traffic by
+     * exercising the database connection. Returns 503 with only a minimal,
+     * non-identifying body when unhealthy — see ReadinessFailure.
+     */
+    @Public()
+    @Get("ready")
+    @HttpCode(HttpStatus.OK)
+    @ApiOperation({
+        summary: "Readiness probe: confirms the database connection is reachable",
+    })
+    async ready(): Promise<ReadinessResponse> {
+        const databaseReachable = await this.healthService.checkDatabase();
+        if (!databaseReachable) {
+            const failure: ReadinessFailure = { status: "error", check: "database" };
+            throw new ServiceUnavailableException(failure);
+        }
+        return { status: "ok" };
+    }
 }

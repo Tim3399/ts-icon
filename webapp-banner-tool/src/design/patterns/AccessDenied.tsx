@@ -12,28 +12,28 @@ import { Notice } from "./Notice";
 // rather than letting each page render its own broken-looking, half-denied
 // UI.
 export const AccessDenied: React.FC = () => {
-  const { username, logout } = useAuth();
+    const { username, logout } = useAuth();
 
-  return (
-    <Notice
-      icon="lock"
-      title="Access denied"
-      actions={
-        <Button icon="logout" onClick={logout}>
-          Log out
-        </Button>
-      }
-    >
-      <p>
-        {username ? (
-          <>
-            <strong>{username}</strong> can't use this application yet.
-          </>
-        ) : (
-          "This account can't use this application yet."
-        )}{" "}
-        Ask an administrator to give you access.
-      </p>
-    </Notice>
-  );
+    return (
+        <Notice
+            icon="lock"
+            title="Access denied"
+            actions={
+                <Button icon="logout" onClick={logout}>
+                    Log out
+                </Button>
+            }
+        >
+            <p>
+                {username ? (
+                    <>
+                        <strong>{username}</strong> can't use this application yet.
+                    </>
+                ) : (
+                    "This account can't use this application yet."
+                )}{" "}
+                Ask an administrator to give you access.
+            </p>
+        </Notice>
+    );
 };

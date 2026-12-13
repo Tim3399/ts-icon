@@ -6,7 +6,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
  * logging happens.
  */
 export interface RequestContext {
-  requestId: string;
+    requestId: string;
 }
 
 /**
@@ -27,7 +27,7 @@ const requestContextStorage = new AsyncLocalStorage<RequestContext>();
  * each other's context, even when their executions interleave.
  */
 export function runWithRequestContext<T>(context: RequestContext, callback: () => T): T {
-  return requestContextStorage.run(context, callback);
+    return requestContextStorage.run(context, callback);
 }
 
 /**
@@ -37,5 +37,5 @@ export function runWithRequestContext<T>(context: RequestContext, callback: () =
  * a request context).
  */
 export function getRequestId(): string | undefined {
-  return requestContextStorage.getStore()?.requestId;
+    return requestContextStorage.getStore()?.requestId;
 }

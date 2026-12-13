@@ -17,7 +17,7 @@ const UPLOAD_ROLES = [KEYCLOAK_EDITOR_ROLE, KEYCLOAK_ADMIN_ROLE];
  * instead, or apply that check themselves before calling this.
  */
 export function hasUploadPermission(roles: string[]): boolean {
-  return UPLOAD_ROLES.some((role) => roles.includes(role));
+    return UPLOAD_ROLES.some((role) => roles.includes(role));
 }
 
 /**
@@ -31,9 +31,9 @@ export function hasUploadPermission(roles: string[]): boolean {
  * boundary — that is enforced server-side.
  */
 export function useCanUpload(): boolean {
-  const { roles } = useAuth();
-  if (!KEYCLOAK_ENABLED) return true;
-  return hasUploadPermission(roles);
+    const { roles } = useAuth();
+    if (!KEYCLOAK_ENABLED) return true;
+    return hasUploadPermission(roles);
 }
 
 /**
@@ -47,7 +47,7 @@ export function useCanUpload(): boolean {
  * rather than being the only thing enforcing it.
  */
 export function hasAdminPermission(roles: string[]): boolean {
-  return roles.includes(KEYCLOAK_ADMIN_ROLE);
+    return roles.includes(KEYCLOAK_ADMIN_ROLE);
 }
 
 /**
@@ -57,7 +57,7 @@ export function hasAdminPermission(roles: string[]): boolean {
  * convenience only, not a security boundary.
  */
 export function useIsAdmin(): boolean {
-  const { roles } = useAuth();
-  if (!KEYCLOAK_ENABLED) return true;
-  return hasAdminPermission(roles);
+    const { roles } = useAuth();
+    if (!KEYCLOAK_ENABLED) return true;
+    return hasAdminPermission(roles);
 }

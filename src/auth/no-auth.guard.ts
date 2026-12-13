@@ -1,9 +1,9 @@
 import {
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
-  Logger,
+    CanActivate,
+    ExecutionContext,
+    ForbiddenException,
+    Injectable,
+    Logger,
 } from "@nestjs/common";
 import type { Request } from "express";
 import { isLoopbackAddress } from "../metrics/private-network.guard";
@@ -37,21 +37,21 @@ const AUTH_DISABLED_SUBJECT = "auth-disabled";
  */
 @Injectable()
 export class NoAuthGuard implements CanActivate {
-  private readonly logger = new Logger(NoAuthGuard.name);
+    private readonly logger = new Logger(NoAuthGuard.name);
 
-  canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest<Request>();
-    const callerAddress = request.ip;
-    if (
-      !isLoopbackAddress(callerAddress) ||
-      request.headers?.["x-forwarded-for"] ||
-      request.headers?.forwarded
-    ) {
-      this.logger.warn("Rejected non-loopback request while AUTH_DISABLED=true");
-      throw new ForbiddenException();
+    canActivate(context: ExecutionContext): boolean {
+        const request = context.switchToHttp().getRequest<Request>();
+        const callerAddress = request.ip;
+        if (
+            !isLoopbackAddress(callerAddress) ||
+            request.headers?.["x-forwarded-for"] ||
+            request.headers?.forwarded
+        ) {
+            this.logger.warn("Rejected non-loopback request while AUTH_DISABLED=true");
+            throw new ForbiddenException();
+        }
+        const user: RequestUser = { sub: AUTH_DISABLED_SUBJECT, roles: [] };
+        request.user = user;
+        return true;
     }
-    const user: RequestUser = { sub: AUTH_DISABLED_SUBJECT, roles: [] };
-    request.user = user;
-    return true;
-  }
 }

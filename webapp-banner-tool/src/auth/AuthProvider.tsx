@@ -7,7 +7,7 @@ import { AuthContext } from "./AuthContext";
 import { ApiError } from "../api/client";
 
 interface AuthProviderProps {
-  children: React.ReactNode;
+    children: React.ReactNode;
 }
 
 // `keycloak-js` allows exactly one `init()` call for the lifetime of a given
@@ -28,139 +28,139 @@ interface AuthProviderProps {
 let keycloakInitPromise: Promise<boolean> | null = null;
 
 function initializeKeycloakOnce(): Promise<boolean> {
-  if (!keycloakInitPromise) {
-    keycloakInitPromise = keycloak.init({
-      onLoad: "login-required",
-      checkLoginIframe: false,
-      pkceMethod: "S256",
-    });
-  }
-  return keycloakInitPromise;
+    if (!keycloakInitPromise) {
+        keycloakInitPromise = keycloak.init({
+            onLoad: "login-required",
+            checkLoginIframe: false,
+            pkceMethod: "S256",
+        });
+    }
+    return keycloakInitPromise;
 }
 
 const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [authenticated, setAuthenticated] = useState(!KEYCLOAK_ENABLED);
-  const [loading, setLoading] = useState(KEYCLOAK_ENABLED);
-  const [snapshot, setSnapshot] = useState(() => ({
-    token: keycloak.token,
-    username: keycloak.tokenParsed?.preferred_username,
-    roles: keycloak.tokenParsed?.realm_access?.roles ?? [],
-  }));
-  const syncSnapshot = useCallback(
-    () =>
-      setSnapshot({
+    const [authenticated, setAuthenticated] = useState(!KEYCLOAK_ENABLED);
+    const [loading, setLoading] = useState(KEYCLOAK_ENABLED);
+    const [snapshot, setSnapshot] = useState(() => ({
         token: keycloak.token,
         username: keycloak.tokenParsed?.preferred_username,
-        roles: [...(keycloak.tokenParsed?.realm_access?.roles ?? [])],
-      }),
-    [],
-  );
+        roles: keycloak.tokenParsed?.realm_access?.roles ?? [],
+    }));
+    const syncSnapshot = useCallback(
+        () =>
+            setSnapshot({
+                token: keycloak.token,
+                username: keycloak.tokenParsed?.preferred_username,
+                roles: [...(keycloak.tokenParsed?.realm_access?.roles ?? [])],
+            }),
+        [],
+    );
 
-  useEffect(() => {
-    if (!KEYCLOAK_ENABLED) return;
+    useEffect(() => {
+        if (!KEYCLOAK_ENABLED) return;
 
-    let cancelled = false;
-    let refreshIntervalId: ReturnType<typeof setInterval> | undefined;
+        let cancelled = false;
+        let refreshIntervalId: ReturnType<typeof setInterval> | undefined;
 
-    initializeKeycloakOnce()
-      .then((auth) => {
-        if (cancelled) return;
-        setAuthenticated(auth);
-        syncSnapshot();
-        setLoading(false);
+        initializeKeycloakOnce()
+            .then((auth) => {
+                if (cancelled) return;
+                setAuthenticated(auth);
+                syncSnapshot();
+                setLoading(false);
 
-        // Automatic token refresh
-        refreshIntervalId = setInterval(() => {
-          keycloak
-            .updateToken(60)
-            .then(() => {
-              if (!cancelled) syncSnapshot();
+                // Automatic token refresh
+                refreshIntervalId = setInterval(() => {
+                    keycloak
+                        .updateToken(60)
+                        .then(() => {
+                            if (!cancelled) syncSnapshot();
+                        })
+                        .catch(() => {
+                            if (cancelled) return;
+                            console.warn("Token refresh failed, login required again");
+                            keycloak.login();
+                        });
+                }, 30000);
             })
-            .catch(() => {
-              if (cancelled) return;
-              console.warn("Token refresh failed, login required again");
-              keycloak.login();
+            .catch((err) => {
+                if (cancelled) return;
+                console.error("Keycloak initialization failed:", err);
+                setLoading(false);
             });
-        }, 30000);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        console.error("Keycloak initialization failed:", err);
-        setLoading(false);
-      });
 
-    return () => {
-      cancelled = true;
-      if (refreshIntervalId !== undefined) {
-        clearInterval(refreshIntervalId);
-      }
-    };
-  }, [syncSnapshot]);
+        return () => {
+            cancelled = true;
+            if (refreshIntervalId !== undefined) {
+                clearInterval(refreshIntervalId);
+            }
+        };
+    }, [syncSnapshot]);
 
-  const logout = useCallback(() => {
-    if (KEYCLOAK_ENABLED) {
-      keycloak.logout({ redirectUri: window.location.origin });
+    const logout = useCallback(() => {
+        if (KEYCLOAK_ENABLED) {
+            keycloak.logout({ redirectUri: window.location.origin });
+        }
+    }, []);
+
+    const getToken = useCallback(async (): Promise<string | undefined> => {
+        if (!KEYCLOAK_ENABLED) return undefined;
+        try {
+            await keycloak.updateToken(30);
+            syncSnapshot();
+            return keycloak.token;
+        } catch {
+            void keycloak.login();
+            throw new ApiError("Your session expired. Sign in again.", "unauthorized");
+        }
+    }, [syncSnapshot]);
+
+    if (loading) {
+        return (
+            <ToastProvider>
+                <Splash name="TS-Icon" logoSrc="/icon.svg" busy>
+                    <p role="status">Authenticating…</p>
+                </Splash>
+            </ToastProvider>
+        );
     }
-  }, []);
 
-  const getToken = useCallback(async (): Promise<string | undefined> => {
-    if (!KEYCLOAK_ENABLED) return undefined;
-    try {
-      await keycloak.updateToken(30);
-      syncSnapshot();
-      return keycloak.token;
-    } catch {
-      void keycloak.login();
-      throw new ApiError("Your session expired. Sign in again.", "unauthorized");
+    if (!authenticated) {
+        return (
+            <ToastProvider>
+                <Splash
+                    name="TS-Icon"
+                    logoSrc="/icon.svg"
+                    actions={
+                        <Button variant="prominent" onClick={() => location.reload()}>
+                            Reload the page
+                        </Button>
+                    }
+                >
+                    <p role="alert">Login failed. Please reload the page.</p>
+                </Splash>
+            </ToastProvider>
+        );
     }
-  }, [syncSnapshot]);
 
-  if (loading) {
+    const roles: string[] = KEYCLOAK_ENABLED ? snapshot.roles : [];
+
     return (
-      <ToastProvider>
-        <Splash name="TS-Icon" logoSrc="/icon.svg" busy>
-          <p role="status">Authenticating…</p>
-        </Splash>
-      </ToastProvider>
+        <ToastProvider>
+            <AuthContext.Provider
+                value={{
+                    authenticated,
+                    token: KEYCLOAK_ENABLED ? snapshot.token : undefined,
+                    username: KEYCLOAK_ENABLED ? snapshot.username : "local",
+                    roles,
+                    logout,
+                    getToken,
+                }}
+            >
+                {children}
+            </AuthContext.Provider>
+        </ToastProvider>
     );
-  }
-
-  if (!authenticated) {
-    return (
-      <ToastProvider>
-        <Splash
-          name="TS-Icon"
-          logoSrc="/icon.svg"
-          actions={
-            <Button variant="prominent" onClick={() => location.reload()}>
-              Reload the page
-            </Button>
-          }
-        >
-          <p role="alert">Login failed. Please reload the page.</p>
-        </Splash>
-      </ToastProvider>
-    );
-  }
-
-  const roles: string[] = KEYCLOAK_ENABLED ? snapshot.roles : [];
-
-  return (
-    <ToastProvider>
-      <AuthContext.Provider
-        value={{
-          authenticated,
-          token: KEYCLOAK_ENABLED ? snapshot.token : undefined,
-          username: KEYCLOAK_ENABLED ? snapshot.username : "local",
-          roles,
-          logout,
-          getToken,
-        }}
-      >
-        {children}
-      </AuthContext.Provider>
-    </ToastProvider>
-  );
 };
 
 export default AuthProvider;

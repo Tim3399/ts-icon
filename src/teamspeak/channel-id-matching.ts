@@ -2,18 +2,18 @@ import { normalizeChannelName } from "../util/util";
 import { LiveChannel } from "./teamspeak-channels";
 
 export interface ChannelImageRowForMatching {
-  channelName: string;
+    channelName: string;
 }
 
 export interface ChannelIdMatch {
-  channelName: string;
-  channelId: string;
+    channelName: string;
+    channelId: string;
 }
 
 export interface ChannelIdMatchResult {
-  matched: ChannelIdMatch[];
-  unmatched: string[];
-  conflicts: { channelName: string; channelIds: string[] }[];
+    matched: ChannelIdMatch[];
+    unmatched: string[];
+    conflicts: { channelName: string; channelIds: string[] }[];
 }
 
 /**
@@ -33,29 +33,32 @@ export interface ChannelIdMatchResult {
  * directly in tests without a live TeamSpeak connection or a database.
  */
 export function matchChannelIdsToRows(
-  rows: ChannelImageRowForMatching[],
-  liveChannels: LiveChannel[],
+    rows: ChannelImageRowForMatching[],
+    liveChannels: LiveChannel[],
 ): ChannelIdMatchResult {
-  const liveByNormalizedName = new Map<string, LiveChannel[]>();
-  for (const channel of liveChannels) {
-    const name = normalizeChannelName(channel.name);
-    liveByNormalizedName.set(name, [...(liveByNormalizedName.get(name) ?? []), channel]);
-  }
-
-  const matched: ChannelIdMatch[] = [];
-  const unmatched: string[] = [];
-  const conflicts: ChannelIdMatchResult["conflicts"] = [];
-
-  for (const row of rows) {
-    const candidates = liveByNormalizedName.get(normalizeChannelName(row.channelName)) ?? [];
-    if (candidates.length > 1) {
-      conflicts.push({ channelName: row.channelName, channelIds: candidates.map((c) => c.cid) });
-    } else if (candidates.length === 1) {
-      matched.push({ channelName: row.channelName, channelId: candidates[0].cid });
-    } else {
-      unmatched.push(row.channelName);
+    const liveByNormalizedName = new Map<string, LiveChannel[]>();
+    for (const channel of liveChannels) {
+        const name = normalizeChannelName(channel.name);
+        liveByNormalizedName.set(name, [...(liveByNormalizedName.get(name) ?? []), channel]);
     }
-  }
 
-  return { matched, unmatched, conflicts };
+    const matched: ChannelIdMatch[] = [];
+    const unmatched: string[] = [];
+    const conflicts: ChannelIdMatchResult["conflicts"] = [];
+
+    for (const row of rows) {
+        const candidates = liveByNormalizedName.get(normalizeChannelName(row.channelName)) ?? [];
+        if (candidates.length > 1) {
+            conflicts.push({
+                channelName: row.channelName,
+                channelIds: candidates.map((c) => c.cid),
+            });
+        } else if (candidates.length === 1) {
+            matched.push({ channelName: row.channelName, channelId: candidates[0].cid });
+        } else {
+            unmatched.push(row.channelName);
+        }
+    }
+
+    return { matched, unmatched, conflicts };
 }

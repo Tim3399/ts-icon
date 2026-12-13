@@ -5,6 +5,6 @@ import { HealthModule } from "./health/health.module";
 import { MetricsPublicModule } from "./metrics/metrics-public.module";
 
 @Module({
-  imports: [PrismaModule, ImagesModulePublic, HealthModule, MetricsPublicModule],
+    imports: [PrismaModule, ImagesModulePublic, HealthModule, MetricsPublicModule],
 })
 export class AppModule {}
