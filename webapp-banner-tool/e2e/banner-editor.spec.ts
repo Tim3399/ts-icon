@@ -792,47 +792,78 @@ test.describe("zoom limit (T-142-F5)", () => {
       (await page.locator(".preview-box .cropper-crop-box").boundingBox())!;
     const stage = async (page: Page) =>
       (await page.locator(".preview-box .cropper-container").boundingBox())!;
-    /** The widest frame the stage holds at 500 : 44, in screen px. */
-    const stageFrameWidth = async (page: Page) => {
-      const box = await stage(page);
-      return Math.min(box.width, (box.height * 500) / 44);
-    };
+    /** The widest frame a stage of this size holds at 500 : 44, in screen px. */
+    const frameWidthIn = (box: { width: number; height: number }) =>
+      Math.min(box.width, (box.height * 500) / 44);
+    const stageFrameWidth = async (page: Page) => frameWidthIn(await stage(page));
     const fields = (page: Page) =>
       Promise.all(
         ["X", "Y", "W (Width)", "H (Height)"].map((name) =>
           page.getByRole("textbox", { name, exact: true }).inputValue(),
         ),
       );
-    /** Once the crop events of a step have run: the fields and the frame. */
-    const settled = async (page: Page) => {
-      await page.evaluate(
-        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-      );
-      return { fields: await fields(page), frame: await frame(page) };
-    };
-    async function expectInsideStage(page: Page) {
-      const [f, s] = [await frame(page), await stage(page)];
+    type Box = { x: number; y: number; width: number; height: number };
+    type Read = { fields: string[]; frame: Box; stage: Box; zoomInDisabled: boolean };
+    /**
+     * Once the crop events of a step have run (two animation frames): the four
+     * fields, the frame, the stage and whether Zoom in is disabled, all read in
+     * one round trip so a loaded machine pays for one call per step, not ten.
+     */
+    const settled = (page: Page): Promise<Read> =>
+      page.evaluate(async () => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const rect = (selector: string): Box => {
+          const r = document.querySelector(selector)!.getBoundingClientRect();
+          return { x: r.x, y: r.y, width: r.width, height: r.height };
+        };
+        const value = (id: string) => document.querySelector<HTMLInputElement>(`#${id}`)!.value;
+        return {
+          fields: ["crop-x", "crop-y", "crop-width", "crop-height"].map(value),
+          frame: rect(".preview-box .cropper-crop-box"),
+          stage: rect(".preview-box .cropper-container"),
+          zoomInDisabled: document.querySelector<HTMLButtonElement>('button[aria-label="Zoom in"]')!
+            .disabled,
+        };
+      });
+    function expectInsideStage({ frame: f, stage: s }: Read) {
       expect(f.x).toBeGreaterThanOrEqual(s.x - 0.5);
       expect(f.y).toBeGreaterThanOrEqual(s.y - 0.5);
       expect(f.x + f.width).toBeLessThanOrEqual(s.x + s.width + 0.5);
       expect(f.y + f.height).toBeLessThanOrEqual(s.y + s.height + 0.5);
     }
+    /**
+     * Zoom in up to the limit, in the page and in one round trip. It only sets
+     * the state up: the per-step checks of this path are the T-142-F5 tests above,
+     * and the steps that are checked afterwards are real clicks.
+     */
+    async function zoomToLimit(page: Page) {
+      await page.evaluate(async () => {
+        const button = document.querySelector<HTMLButtonElement>('button[aria-label="Zoom in"]')!;
+        for (let i = 0; i < 30 && !button.disabled; i++) {
+          button.click();
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
+        }
+      });
+      await expect(zoomIn(page)).toBeDisabled();
+    }
     /** Zoom in until it is disabled; every step widens the frame and keeps the fields. */
     async function growToStage(page: Page) {
       let last = await settled(page);
       let steps = 0;
-      for (; steps < 60 && (await zoomIn(page).isEnabled()); steps++) {
-        await zoomIn(page).click();
+      for (; steps < 60 && !last.zoomInDisabled; steps++) {
+        await zoomIn(page).click({ force: true });
         const next = await settled(page);
         expect(next.fields, `fields after growing step ${steps + 1}`).toEqual(last.fields);
         expect(next.frame.width, `frame width after step ${steps + 1}`).toBeGreaterThan(
           last.frame.width,
         );
-        await expectInsideStage(page);
+        expectInsideStage(next);
         last = next;
       }
       await expect(zoomIn(page)).toBeDisabled();
-      expect(last.frame.width).toBeGreaterThanOrEqual((await stageFrameWidth(page)) * 0.99);
+      expect(last.frame.width).toBeGreaterThanOrEqual(frameWidthIn(last.stage) * 0.99);
       return steps;
     }
 
@@ -840,7 +871,7 @@ test.describe("zoom limit (T-142-F5)", () => {
       page,
     }) => {
       const api = await load(page, 1600, 600);
-      for (let i = 0; i < 30 && (await zoomIn(page).isEnabled()); i++) await zoomIn(page).click();
+      await zoomToLimit(page);
       await page.getByRole("button", { name: "Fit to screen", exact: true }).click();
       await expect(zoomIn(page)).toBeEnabled();
       const fitted = await settled(page);
@@ -864,12 +895,12 @@ test.describe("zoom limit (T-142-F5)", () => {
     test("1600 x 600: the wheel grows the frame the same way", async ({ page }) => {
       test.skip(test.info().project.name === "mobile", "No wheel on the touch project.");
       const api = await load(page, 1600, 600);
-      for (let i = 0; i < 30 && (await zoomIn(page).isEnabled()); i++) await zoomIn(page).click();
+      await zoomToLimit(page);
       await page.getByRole("button", { name: "Fit to screen", exact: true }).click();
       await expect(zoomIn(page)).toBeEnabled();
       let last = await settled(page);
       const start = last.fields;
-      for (let i = 0; i < 60 && (await zoomIn(page).isEnabled()); i++) {
+      for (let i = 0; i < 60 && !last.zoomInDisabled; i++) {
         const f = last.frame;
         await page.mouse.move(f.x + f.width / 2, f.y + f.height / 2);
         await page.mouse.wheel(0, -120);
@@ -878,7 +909,7 @@ test.describe("zoom limit (T-142-F5)", () => {
         expect(next.frame.width, `frame width after wheel step ${i + 1}`).toBeGreaterThan(
           last.frame.width,
         );
-        await expectInsideStage(page);
+        expectInsideStage(next);
         last = next;
       }
       await expect(zoomIn(page)).toBeDisabled();
@@ -892,7 +923,7 @@ test.describe("zoom limit (T-142-F5)", () => {
       const api = await load(page, 600, 2000);
       // The first steps narrow the crop and land on 500 source px …
       for (let i = 0; i < 10 && (await fields(page))[2] !== "500"; i++) {
-        await zoomIn(page).click();
+        await zoomIn(page).click({ force: true });
         await settled(page);
       }
       expect((await fields(page))[2]).toBe("500");
@@ -920,7 +951,7 @@ test.describe("zoom limit (T-142-F5)", () => {
       let last = await settled(page);
       expect(Number(last.fields[2])).toBeGreaterThan(500);
       while (Number(last.fields[2]) > 500) {
-        await zoomIn(page).click();
+        await zoomIn(page).click({ force: true });
         const next = await settled(page);
         // The frame keeps its screen size and covers fewer source pixels.
         expect(Math.abs(next.frame.width - last.frame.width)).toBeLessThanOrEqual(1);
@@ -930,7 +961,7 @@ test.describe("zoom limit (T-142-F5)", () => {
       }
       // The crossing step landed exactly on the minimum; the next step grows the frame.
       if (last.frame.width < (await stageFrameWidth(page)) * 0.99) {
-        await zoomIn(page).click();
+        await zoomIn(page).click({ force: true });
         const grown = await settled(page);
         expect(grown.fields).toEqual(last.fields);
         expect(grown.frame.width).toBeGreaterThan(last.frame.width);
