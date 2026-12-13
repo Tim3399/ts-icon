@@ -1,23 +1,22 @@
-node_modules/
 **/node_modules/
-dist/
 **/dist/
 **/build/
-coverage/
 **/coverage/
-.tmp/
-**/.tmp/
-generated/
-**/generated/
+**/.venv*/
+**/venv/
+**/target/
+**/runtime/
+**/models/
 **/test-results/
 **/playwright-report/
+**/.pytest_cache/
+**/.ruff_cache/
+**/__pycache__/
+# Project: scratch output, generated code, npm-owned lockfiles and the package-owned standard.
+**/.tmp/
+**/generated/
 **/package-lock.json
 docs/standards/
-webapp-banner-tool/node_modules/
-webapp-banner-tool/dist/
-webapp-banner-tool/coverage/
-webapp-banner-tool/playwright-report/
-webapp-banner-tool/test-results/
 # Managed by agent-team (package and generated files); `agent-team update` owns their format.
 team/
 .claude/

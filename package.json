@@ -38,7 +38,8 @@
     "test:ops": "node --require ts-node/register --test scripts/ops.test.cjs",
     "format:web": "biome format --write .",
     "format:docs": "prettier --write \"**/*.{md,yml,yaml,html}\"",
-    "check:format": "npm run check:format:web && npm run check:format:docs",
+    "check:format": "npm run check:format:editorconfig && npm run check:format:web && npm run check:format:docs",
+    "check:format:editorconfig": "node -e \"process.env.EC_VERSION='v4.0.2';import('editorconfig-checker/dist/index.js')\"",
     "check:format:web": "biome format .",
     "check:format:docs": "prettier --check \"**/*.{md,yml,yaml,html}\"",
     "audit:production": "npm audit --omit=dev --omit=peer --audit-level=high",
@@ -68,6 +69,7 @@
     "ts3-nodejs-library": "^3.5.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.5.7",
     "@eslint/js": "^9.18.0",
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
@@ -78,6 +80,7 @@
     "@types/multer": "^2.2.0",
     "@types/node": "^22.10.7",
     "@types/supertest": "^7.2.1",
+    "editorconfig-checker": "6.2.0",
     "eslint": "^9.18.0",
     "globals": "^16.0.0",
     "jest": "^30.5.1",
@@ -87,8 +90,7 @@
     "ts-jest": "^29.4.12",
     "ts-node": "^10.9.2",
     "typescript": "~5.9.3",
-    "typescript-eslint": "^8.20.0",
-    "@biomejs/biome": "2.5.7"
+    "typescript-eslint": "^8.20.0"
   },
   "jest": {
     "moduleFileExtensions": [
