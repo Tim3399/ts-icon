@@ -78,6 +78,16 @@ function maxZoom(frameWidth: number, natural: { width: number; height: number })
   return frameWidth / cropLimits(natural).minWidth;
 }
 
+/** The widest frame the stage holds at the locked 500 : 44 ratio, in screen px. */
+function stageFrameWidth(container: { width: number; height: number }) {
+  return Math.min(container.width, (container.height * TARGET_WIDTH) / TARGET_HEIGHT);
+}
+
+/** True when a frame of `frameWidth` screen px can still grow on the stage. */
+function frameCanGrow(frameWidth: number, container?: { width: number; height: number }) {
+  return Boolean(container?.width && frameWidth < stageFrameWidth(container) * 0.998);
+}
+
 function hasFiles(event: DragEvent) {
   return Array.from(event.dataTransfer?.types ?? []).includes("Files");
 }
@@ -145,6 +155,9 @@ export default function BannerCropper() {
   // never tried twice, so a frame that cannot be reached ends the chain
   // instead of looping (T-142-F5, F-142-36).
   const lastCorrection = useRef<string | null>(null);
+  // True while a zoom step grows image and frame together; the crop events
+  // of its intermediate states are not corrected (T-144).
+  const growing = useRef(false);
   const readerRef = useRef<FileReader | null>(null);
   const sourceRequest = useRef<AbortController | null>(null);
   const sourceSequence = useRef(0);
@@ -186,8 +199,8 @@ export default function BannerCropper() {
   // width), read after every change; the zoom event only carries the request,
   // which viewMode 1 refuses below the frame (F-142-29). At the minimum the
   // image is as small as the frame allows, and "Zoom out" is disabled; at the
-  // maximum the frame covers exactly the minimum width in source pixels, and
-  // "Zoom in" is disabled (T-142-F5).
+  // maximum the frame covers exactly the minimum width in source pixels and
+  // fills the stage, and "Zoom in" is disabled (T-142-F5, T-144).
   const readZoom = useCallback(() => {
     const current = cropper.current;
     const image = current?.getImageData?.();
@@ -205,7 +218,9 @@ export default function BannerCropper() {
     setZoom({
       ratio,
       atMinimum: ratio <= minimum * 1.002,
-      atMaximum: ratio >= maximum * 0.998,
+      atMaximum:
+        ratio >= maximum * 0.998 &&
+        !(box && frameCanGrow(box.width, current?.getContainerData?.())),
     });
   }, []);
   const zoomFrame = useRef(0);
@@ -232,6 +247,36 @@ export default function BannerCropper() {
       const size = { width: image.naturalWidth, height: image.naturalHeight };
       setNatural(size);
       const generation = ++cropperGeneration.current;
+      // At the minimum frame a zoom step magnifies image and frame together:
+      // the frame keeps its source pixels and grows around its centre, inside
+      // the stage, until it fills the stage (T-144, F-142-37). The width is
+      // set before the position, so a width capped by the stage never moves
+      // the frame back to its old position.
+      const grow = (current: Cropper, factor: number) => {
+        const container = current.getContainerData();
+        const canvas = current.getCanvasData();
+        const box = current.getCropBoxData();
+        if (!frameCanGrow(box.width, container)) return;
+        const scale = Math.min(factor, stageFrameWidth(container) / box.width);
+        const width = box.width * scale;
+        const height = box.height * scale;
+        const inside = (value: number, room: number) =>
+          Math.min(Math.max(0, value), Math.max(0, room));
+        const left = inside(box.left + (box.width - width) / 2, container.width - width);
+        const top = inside(box.top + (box.height - height) / 2, container.height - height);
+        growing.current = true;
+        try {
+          current.setCanvasData({
+            left: left - (box.left - canvas.left) * scale,
+            top: top - (box.top - canvas.top) * scale,
+            width: canvas.width * scale,
+          });
+          current.setCropBoxData({ width, height });
+        } finally {
+          growing.current = false;
+        }
+        current.setCropBoxData({ left, top });
+      };
       setReady(false);
       cropper.current?.destroy();
       cropper.current = null;
@@ -261,7 +306,7 @@ export default function BannerCropper() {
           schedulePreview(generation);
         },
         crop(event) {
-          if (generation !== cropperGeneration.current) return;
+          if (generation !== cropperGeneration.current || growing.current) return;
           // A handle drag below the limits snaps back to the nearest valid
           // frame – once: the same correction is never tried again, so a
           // frame that cannot be reached ends here (T-142-F5, F-142-36).
@@ -283,7 +328,8 @@ export default function BannerCropper() {
           if (generation !== cropperGeneration.current) return;
           // A zoom step (button, wheel, pinch) that would make the frame cover
           // fewer than the minimum source pixels is refused; the step lands on
-          // the limit instead (T-142-F5, F-142-36).
+          // the limit instead (T-142-F5, F-142-36). A step from the limit
+          // grows image and frame together (T-144).
           const current = cropper.current;
           const box = current?.getCropBoxData?.();
           const { ratio, oldRatio } = event.detail;
@@ -292,6 +338,7 @@ export default function BannerCropper() {
             if (ratio > maximum * 1.0001) {
               event.preventDefault();
               if (oldRatio < maximum * 0.999) current.zoomTo(maximum);
+              else grow(current, ratio / oldRatio);
             }
           }
           scheduleZoom();

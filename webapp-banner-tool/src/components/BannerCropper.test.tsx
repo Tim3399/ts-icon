@@ -17,11 +17,14 @@ const {
   resetMock,
   zoomMock,
   zoomToMock,
+  setCanvasDataMock,
+  setCropBoxDataMock,
   zoomCallbacks,
   readyCallbacks,
   cropCallbacks,
   cropperBehavior,
   imageState,
+  containerState,
 } = vi.hoisted(() => ({
   jsonMock: vi.fn(),
   fetchMock: vi.fn(),
@@ -35,6 +38,8 @@ const {
   resetMock: vi.fn(),
   zoomMock: vi.fn(),
   zoomToMock: vi.fn(),
+  setCanvasDataMock: vi.fn(),
+  setCropBoxDataMock: vi.fn(),
   zoomCallbacks: [] as Array<
     (event: { detail: { ratio: number; oldRatio?: number }; preventDefault?: () => void }) => void
   >,
@@ -43,6 +48,8 @@ const {
   cropperBehavior: { autoReady: true },
   // The cropper's image data: the zoom readout reads it (F-142-29).
   imageState: { width: 640, naturalWidth: 1000, naturalHeight: 800 },
+  // The stage: by default the 400 px frame already fills its width (T-144).
+  containerState: { width: 400, height: 300 },
 }));
 vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ getToken }) }));
 vi.mock("../design", async () => ({
@@ -83,6 +90,10 @@ vi.mock("cropperjs", () => ({
     reset = resetMock;
     zoom = zoomMock;
     zoomTo = zoomToMock;
+    getContainerData = () => ({ ...containerState });
+    getCanvasData = () => ({ left: 0, top: 0, width: imageState.width, height: 512 });
+    setCanvasData = setCanvasDataMock;
+    setCropBoxData = setCropBoxDataMock;
   },
 }));
 beforeEach(() => {
@@ -92,6 +103,8 @@ beforeEach(() => {
   zoomCallbacks.length = 0;
   cropperBehavior.autoReady = true;
   imageState.width = 640;
+  containerState.width = 400;
+  containerState.height = 300;
   URL.createObjectURL = vi.fn(() => "blob:loaded-image");
   URL.revokeObjectURL = vi.fn();
   jsonMock.mockResolvedValue({
@@ -679,6 +692,67 @@ describe("zoom limit and correction (T-142-F5)", () => {
     act(() => zoomCallbacks.at(-1)!({ detail: { ratio: 0.8, oldRatio: 0.64 } }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Zoom in" })).toBeDisabled());
     expect(screen.getByLabelText("Zoom level")).toHaveTextContent("80 %");
+  });
+
+  // T-144: at the minimum frame a step grows image and frame together.
+  it("grows image and frame together at the limit and keeps the source pixels", async () => {
+    await load();
+    containerState.width = 1000; // the 400 px frame can grow on a 1000 px stage
+    imageState.width = 800; // zoom 0.8: the frame covers exactly 500 source px
+    const calls = setDataMock.mock.calls.length;
+    // The intermediate state of the step reports a frame below the minimum; it is not corrected.
+    setCanvasDataMock.mockImplementationOnce(() =>
+      cropCallbacks.at(-1)!({ detail: { x: 15, y: 25, width: 454, height: 40 } }),
+    );
+    const refused = vi.fn();
+    act(() =>
+      zoomCallbacks.at(-1)!({ detail: { ratio: 0.88, oldRatio: 0.8 }, preventDefault: refused }),
+    );
+    expect(refused).toHaveBeenCalled();
+    expect(zoomToMock).not.toHaveBeenCalled();
+    // Canvas and frame grow by the step (1.1) around the frame's centre; the
+    // frame stays inside the stage (left 10 - 20 would be -10, so it is 0).
+    const [canvas] = setCanvasDataMock.mock.calls.at(-1)!;
+    expect(canvas.width).toBeCloseTo(880);
+    expect(setCropBoxDataMock.mock.calls[0][0].width).toBeCloseTo(440);
+    expect(setCropBoxDataMock.mock.calls[0][0].height).toBeCloseTo(38.5);
+    const { left, top } = setCropBoxDataMock.mock.calls[1][0];
+    expect(left).toBeCloseTo(0);
+    expect(top).toBeCloseTo(18.25);
+    // The image moves with the frame: the frame's offset in the image grows by the same factor.
+    expect(left - canvas.left).toBeCloseTo(10 * 1.1);
+    expect(top - canvas.top).toBeCloseTo(20 * 1.1);
+    await act(() => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
+    expect(setDataMock.mock.calls.length).toBe(calls);
+  });
+
+  it("stops growing at the stage width", async () => {
+    await load();
+    containerState.width = 420;
+    imageState.width = 800;
+    act(() =>
+      zoomCallbacks.at(-1)!({ detail: { ratio: 0.88, oldRatio: 0.8 }, preventDefault: vi.fn() }),
+    );
+    expect(setCropBoxDataMock.mock.calls[0][0].width).toBeCloseTo(420);
+    expect(setCanvasDataMock.mock.calls.at(-1)![0].width).toBeCloseTo(840);
+    // A frame that fills the stage does not grow, and the step is still refused.
+    setCanvasDataMock.mockClear();
+    containerState.width = 400;
+    const refused = vi.fn();
+    act(() =>
+      zoomCallbacks.at(-1)!({ detail: { ratio: 0.88, oldRatio: 0.8 }, preventDefault: refused }),
+    );
+    expect(refused).toHaveBeenCalled();
+    expect(setCanvasDataMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps Zoom in enabled at the limit while the frame can grow on the stage", async () => {
+    containerState.width = 1000;
+    await load();
+    imageState.width = 800;
+    act(() => zoomCallbacks.at(-1)!({ detail: { ratio: 0.8, oldRatio: 0.64 } }));
+    await waitFor(() => expect(screen.getByLabelText("Zoom level")).toHaveTextContent("80 %"));
+    expect(screen.getByRole("button", { name: "Zoom in" })).toBeEnabled();
   });
 
   it("keeps updating the preview while crop events arrive every frame", async () => {
