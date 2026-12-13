@@ -5,29 +5,29 @@ import { expect, test, type Page } from "@playwright/test";
 import { mockApi } from "./fixtures/api";
 
 async function longestTransition(page: Page) {
-  const layers = page.locator("#studio-layers");
-  await expect(layers).toHaveCount(1);
-  return layers.evaluate((el) =>
-    Math.max(
-      ...getComputedStyle(el)
-        .transitionDuration.split(",")
-        .map((value) => parseFloat(value) * (value.trim().endsWith("ms") ? 0.001 : 1)),
-    ),
-  );
+    const layers = page.locator("#studio-layers");
+    await expect(layers).toHaveCount(1);
+    return layers.evaluate((el) =>
+        Math.max(
+            ...getComputedStyle(el)
+                .transitionDuration.split(",")
+                .map((value) => parseFloat(value) * (value.trim().endsWith("ms") ? 0.001 : 1)),
+        ),
+    );
 }
 
 test.beforeEach(async ({ page }) => {
-  await mockApi(page);
+    await mockApi(page);
 });
 
 test("the layer panel animates without Reduce Motion", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
-  expect(await longestTransition(page)).toBeGreaterThan(0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    expect(await longestTransition(page)).toBeGreaterThan(0);
 });
 
 test("the layer panel does not animate with Reduce Motion", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  expect(await longestTransition(page)).toBeLessThanOrEqual(0.01);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    expect(await longestTransition(page)).toBeLessThanOrEqual(0.01);
 });

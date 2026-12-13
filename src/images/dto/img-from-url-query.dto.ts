@@ -10,12 +10,12 @@ const MAX_URL_LENGTH = 2048;
  * body, and this endpoint has no `channelName` field to share.
  */
 export class ImgFromUrlQueryDto {
-  @ApiProperty({
-    example: "https://example.com/image.jpg",
-    maxLength: MAX_URL_LENGTH,
-  })
-  @IsUrl()
-  @IsNotEmpty()
-  @MaxLength(MAX_URL_LENGTH)
-  url!: string;
+    @ApiProperty({
+        example: "https://example.com/image.jpg",
+        maxLength: MAX_URL_LENGTH,
+    })
+    @IsUrl()
+    @IsNotEmpty()
+    @MaxLength(MAX_URL_LENGTH)
+    url!: string;
 }

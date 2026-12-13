@@ -12,11 +12,11 @@ import { MetricsService } from "./metrics.service";
  */
 @Controller()
 export class MetricsController {
-  constructor(private readonly metrics: MetricsService) {}
+    constructor(private readonly metrics: MetricsService) {}
 
-  @Get("metrics")
-  async getMetrics(@Res() res: Response): Promise<void> {
-    res.setHeader("Content-Type", this.metrics.contentType);
-    res.send(await this.metrics.getMetricsText());
-  }
+    @Get("metrics")
+    async getMetrics(@Res() res: Response): Promise<void> {
+        res.setHeader("Content-Type", this.metrics.contentType);
+        res.send(await this.metrics.getMetricsText());
+    }
 }

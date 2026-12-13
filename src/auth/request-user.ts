@@ -6,12 +6,12 @@ import type { JWTPayload } from "jose";
  * to identify who made the request and what they're allowed to do.
  */
 export interface RequestUser {
-  sub: string;
-  roles: string[];
+    sub: string;
+    roles: string[];
 }
 
 interface KeycloakRealmAccessClaim {
-  roles?: unknown;
+    roles?: unknown;
 }
 
 /**
@@ -23,9 +23,9 @@ interface KeycloakRealmAccessClaim {
  * reads its own roles from this same path.
  */
 export function extractRoles(payload: JWTPayload): string[] {
-  const realmAccess = payload.realm_access as KeycloakRealmAccessClaim | undefined;
-  const roles = realmAccess?.roles;
-  return Array.isArray(roles) ? roles.filter((r): r is string => typeof r === "string") : [];
+    const realmAccess = payload.realm_access as KeycloakRealmAccessClaim | undefined;
+    const roles = realmAccess?.roles;
+    return Array.isArray(roles) ? roles.filter((r): r is string => typeof r === "string") : [];
 }
 
 /**
@@ -36,8 +36,8 @@ export function extractRoles(payload: JWTPayload): string[] {
  * the signature/issuer/audience checks that already passed.
  */
 export function toRequestUser(payload: JWTPayload): RequestUser {
-  return {
-    sub: payload.sub ?? "",
-    roles: extractRoles(payload),
-  };
+    return {
+        sub: payload.sub ?? "",
+        roles: extractRoles(payload),
+    };
 }

@@ -1,9 +1,9 @@
 import {
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Inject,
-  Injectable,
+    CanActivate,
+    ExecutionContext,
+    ForbiddenException,
+    Inject,
+    Injectable,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { Request } from "express";
@@ -32,42 +32,42 @@ import { MetricsService } from "../metrics/metrics.service";
  */
 @Injectable()
 export class RolesGuard implements CanActivate {
-  constructor(
-    private readonly reflector: Reflector,
-    @Inject(OIDC_CONFIG) private readonly oidcConfig: OidcConfig,
-    private readonly metrics: MetricsService,
-  ) {}
+    constructor(
+        private readonly reflector: Reflector,
+        @Inject(OIDC_CONFIG) private readonly oidcConfig: OidcConfig,
+        private readonly metrics: MetricsService,
+    ) {}
 
-  canActivate(context: ExecutionContext): boolean {
-    const requiredRoles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    if (!requiredRoles || requiredRoles.length === 0) {
-      return true;
-    }
+    canActivate(context: ExecutionContext): boolean {
+        const requiredRoles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [
+            context.getHandler(),
+            context.getClass(),
+        ]);
+        if (!requiredRoles || requiredRoles.length === 0) {
+            return true;
+        }
 
-    const request = context.switchToHttp().getRequest<Request>();
-    const user = request.user;
-    if (!user) {
-      // Should be unreachable in practice (JwtAuthGuard runs first and
-      // either populates req.user or rejects the request with a 401 before
-      // this guard ever runs) -- but fail closed rather than throwing an
-      // unhandled TypeError if guard ordering is ever changed.
-      this.metrics.authorizationFailuresTotal.inc();
-      throw new ForbiddenException();
-    }
+        const request = context.switchToHttp().getRequest<Request>();
+        const user = request.user;
+        if (!user) {
+            // Should be unreachable in practice (JwtAuthGuard runs first and
+            // either populates req.user or rejects the request with a 401 before
+            // this guard ever runs) -- but fail closed rather than throwing an
+            // unhandled TypeError if guard ordering is ever changed.
+            this.metrics.authorizationFailuresTotal.inc();
+            throw new ForbiddenException();
+        }
 
-    const effectiveRoles = new Set(user.roles);
-    if (effectiveRoles.has(this.oidcConfig.adminRole)) {
-      effectiveRoles.add(this.oidcConfig.editorRole);
-    }
+        const effectiveRoles = new Set(user.roles);
+        if (effectiveRoles.has(this.oidcConfig.adminRole)) {
+            effectiveRoles.add(this.oidcConfig.editorRole);
+        }
 
-    const satisfied = requiredRoles.some((role) => effectiveRoles.has(role));
-    if (!satisfied) {
-      this.metrics.authorizationFailuresTotal.inc();
-      throw new ForbiddenException();
+        const satisfied = requiredRoles.some((role) => effectiveRoles.has(role));
+        if (!satisfied) {
+            this.metrics.authorizationFailuresTotal.inc();
+            throw new ForbiddenException();
+        }
+        return true;
     }
-    return true;
-  }
 }

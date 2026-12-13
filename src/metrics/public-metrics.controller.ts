@@ -15,12 +15,12 @@ import { PrivateNetworkGuard } from "./private-network.guard";
  */
 @Controller()
 export class PublicMetricsController {
-  constructor(private readonly metrics: MetricsService) {}
+    constructor(private readonly metrics: MetricsService) {}
 
-  @UseGuards(PrivateNetworkGuard)
-  @Get("metrics")
-  async getMetrics(@Res() res: Response): Promise<void> {
-    res.setHeader("Content-Type", this.metrics.contentType);
-    res.send(await this.metrics.getMetricsText());
-  }
+    @UseGuards(PrivateNetworkGuard)
+    @Get("metrics")
+    async getMetrics(@Res() res: Response): Promise<void> {
+        res.setHeader("Content-Type", this.metrics.contentType);
+        res.send(await this.metrics.getMetricsText());
+    }
 }

@@ -15,11 +15,11 @@ const TEST_PUBLIC_BASE_URL = "https://ts-icon.example.test";
 // images.controller.local.spec.ts for why this can't just be a
 // process.env assignment in this file.
 jest.mock("../../config", () => {
-  const actual = jest.requireActual<typeof import("../../config")>("../../config");
-  return {
-    ...actual,
-    getPublicBaseUrl: jest.fn(() => TEST_PUBLIC_BASE_URL),
-  };
+    const actual = jest.requireActual<typeof import("../../config")>("../../config");
+    return {
+        ...actual,
+        getPublicBaseUrl: jest.fn(() => TEST_PUBLIC_BASE_URL),
+    };
 });
 
 /**
@@ -37,116 +37,118 @@ jest.mock("../../config", () => {
  * e2e-style tests.
  */
 describe("ImagesLocalController spacer-base-image routes (e2e)", () => {
-  let app: INestApplication;
-  let storedRow: {
-    image: Uint8Array;
-    mimeType: string;
-    contentHash: string;
-    size: number;
-  } | null;
-  let testPngBytes: Buffer;
+    let app: INestApplication;
+    let storedRow: {
+        image: Uint8Array;
+        mimeType: string;
+        contentHash: string;
+        size: number;
+    } | null;
+    let testPngBytes: Buffer;
 
-  beforeAll(async () => {
-    testPngBytes = await sharp({
-      create: {
-        width: 10,
-        height: 10,
-        channels: 3,
-        background: { r: 200, g: 50, b: 50 },
-      },
-    })
-      .png()
-      .toBuffer();
-  });
+    beforeAll(async () => {
+        testPngBytes = await sharp({
+            create: {
+                width: 10,
+                height: 10,
+                channels: 3,
+                background: { r: 200, g: 50, b: 50 },
+            },
+        })
+            .png()
+            .toBuffer();
+    });
 
-  const mockPrismaService = {
-    channelImage: {
-      findUnique: jest.fn(() => Promise.resolve(storedRow)),
-      upsert: jest.fn(
-        (args: {
-          create: {
-            image: Uint8Array;
-            mimeType: string;
-            contentHash: string;
-            size: number;
-          };
-        }) => {
-          storedRow = { ...args.create };
-          return Promise.resolve(storedRow);
+    const mockPrismaService = {
+        channelImage: {
+            findUnique: jest.fn(() => Promise.resolve(storedRow)),
+            upsert: jest.fn(
+                (args: {
+                    create: {
+                        image: Uint8Array;
+                        mimeType: string;
+                        contentHash: string;
+                        size: number;
+                    };
+                }) => {
+                    storedRow = { ...args.create };
+                    return Promise.resolve(storedRow);
+                },
+            ),
         },
-      ),
-    },
-  };
+    };
 
-  beforeEach(async () => {
-    storedRow = null;
-    jest.clearAllMocks();
+    beforeEach(async () => {
+        storedRow = null;
+        jest.clearAllMocks();
 
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [ImagesModuleLocal, PrismaModule],
-    })
-      .overrideProvider(PrismaService)
-      .useValue(mockPrismaService)
-      .overrideProvider(ImagesService)
-      .useValue({
-        saveImage: (_name: string, image: Buffer, mimeType: string) => {
-          storedRow = {
-            image,
-            mimeType,
-            contentHash: computeContentHash(image),
-            size: image.length,
-          };
-          return Promise.resolve();
-        },
-        getImage: () =>
-          Promise.resolve(storedRow ? { ...storedRow, image: Buffer.from(storedRow.image) } : null),
-      })
-      .compile();
+        const moduleFixture: TestingModule = await Test.createTestingModule({
+            imports: [ImagesModuleLocal, PrismaModule],
+        })
+            .overrideProvider(PrismaService)
+            .useValue(mockPrismaService)
+            .overrideProvider(ImagesService)
+            .useValue({
+                saveImage: (_name: string, image: Buffer, mimeType: string) => {
+                    storedRow = {
+                        image,
+                        mimeType,
+                        contentHash: computeContentHash(image),
+                        size: image.length,
+                    };
+                    return Promise.resolve();
+                },
+                getImage: () =>
+                    Promise.resolve(
+                        storedRow ? { ...storedRow, image: Buffer.from(storedRow.image) } : null,
+                    ),
+            })
+            .compile();
 
-    app = moduleFixture.createNestApplication();
-    await app.init();
-  });
+        app = moduleFixture.createNestApplication();
+        await app.init();
+    });
 
-  afterEach(async () => {
-    await app.close();
-  });
+    afterEach(async () => {
+        await app.close();
+    });
 
-  it("routes POST to uploadSpacerBaseImage, not the per-channel upload wildcard", async () => {
-    const res = await request(app.getHttpServer() as Server)
-      .post("/images-local/spacer-base-image")
-      .attach("file", testPngBytes, "base.png");
+    it("routes POST to uploadSpacerBaseImage, not the per-channel upload wildcard", async () => {
+        const res = await request(app.getHttpServer() as Server)
+            .post("/images-local/spacer-base-image")
+            .attach("file", testPngBytes, "base.png");
 
-    // uploadImage's success message is "Image saved successfully" (a
-    // different string) -- getting *this* exact message back is what
-    // proves uploadSpacerBaseImage actually ran, not the wildcard handler
-    // silently accepting "spacer-base-image" as a channel name instead.
-    expect(res.body).toEqual({ message: "Spacer base image set successfully" });
-  });
+        // uploadImage's success message is "Image saved successfully" (a
+        // different string) -- getting *this* exact message back is what
+        // proves uploadSpacerBaseImage actually ran, not the wildcard handler
+        // silently accepting "spacer-base-image" as a channel name instead.
+        expect(res.body).toEqual({ message: "Spacer base image set successfully" });
+    });
 
-  it("routes wallpaper generation to its controller before the channel-name wildcard", async () => {
-    const response = await request(app.getHttpServer() as Server)
-      .post("/images-local/channel-wallpaper")
-      .attach("file", testPngBytes, "wallpaper.png")
-      .expect(400);
-    expect((response.body as { message: string }).message).toContain("requestId");
-  });
+    it("routes wallpaper generation to its controller before the channel-name wildcard", async () => {
+        const response = await request(app.getHttpServer() as Server)
+            .post("/images-local/channel-wallpaper")
+            .attach("file", testPngBytes, "wallpaper.png")
+            .expect(400);
+        expect((response.body as { message: string }).message).toContain("requestId");
+    });
 
-  it("GET returns 404 before any base image has been set", async () => {
-    await request(app.getHttpServer() as Server)
-      .get("/images-local/spacer-base-image")
-      .expect(404);
-  });
+    it("GET returns 404 before any base image has been set", async () => {
+        await request(app.getHttpServer() as Server)
+            .get("/images-local/spacer-base-image")
+            .expect(404);
+    });
 
-  it("GET returns the uploaded image after POST has set it", async () => {
-    await request(app.getHttpServer() as Server)
-      .post("/images-local/spacer-base-image")
-      .attach("file", testPngBytes, "base.png")
-      .expect(201);
+    it("GET returns the uploaded image after POST has set it", async () => {
+        await request(app.getHttpServer() as Server)
+            .post("/images-local/spacer-base-image")
+            .attach("file", testPngBytes, "base.png")
+            .expect(201);
 
-    const res = await request(app.getHttpServer() as Server)
-      .get("/images-local/spacer-base-image")
-      .expect(200);
+        const res = await request(app.getHttpServer() as Server)
+            .get("/images-local/spacer-base-image")
+            .expect(200);
 
-    expect(res.headers["content-type"]).toContain("image/png");
-  });
+        expect(res.headers["content-type"]).toContain("image/png");
+    });
 });

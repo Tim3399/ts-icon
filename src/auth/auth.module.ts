@@ -27,23 +27,23 @@ import { MetricsModule } from "../metrics/metrics.module";
  * JwtAuthGuard populates -- so JwtAuthGuard must come first.
  */
 export function buildAuthProviders(): Provider[] {
-  if (isAuthDisabled()) {
-    return [{ provide: APP_GUARD, useClass: NoAuthGuard }];
-  }
-  return [
-    {
-      provide: OIDC_CONFIG,
-      useFactory: (): OidcConfig => getOidcConfig(),
-    },
-    {
-      provide: JWKS_KEY_GETTER,
-      useFactory: (oidcConfig: OidcConfig): JWTVerifyGetKey =>
-        createJwksKeyGetter(oidcConfig.issuerUrl),
-      inject: [OIDC_CONFIG],
-    },
-    { provide: APP_GUARD, useClass: JwtAuthGuard },
-    { provide: APP_GUARD, useClass: RolesGuard },
-  ];
+    if (isAuthDisabled()) {
+        return [{ provide: APP_GUARD, useClass: NoAuthGuard }];
+    }
+    return [
+        {
+            provide: OIDC_CONFIG,
+            useFactory: (): OidcConfig => getOidcConfig(),
+        },
+        {
+            provide: JWKS_KEY_GETTER,
+            useFactory: (oidcConfig: OidcConfig): JWTVerifyGetKey =>
+                createJwksKeyGetter(oidcConfig.issuerUrl),
+            inject: [OIDC_CONFIG],
+        },
+        { provide: APP_GUARD, useClass: JwtAuthGuard },
+        { provide: APP_GUARD, useClass: RolesGuard },
+    ];
 }
 
 /**
@@ -59,7 +59,7 @@ export function buildAuthProviders(): Provider[] {
  * points.
  */
 @Module({
-  imports: [MetricsModule],
-  providers: buildAuthProviders(),
+    imports: [MetricsModule],
+    providers: buildAuthProviders(),
 })
 export class AuthModule {}

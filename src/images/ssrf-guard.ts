@@ -12,10 +12,10 @@ import ipaddr from "ipaddr.js";
  * without leaking exactly which check failed.
  */
 export class SsrfValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "SsrfValidationError";
-  }
+    constructor(message: string) {
+        super(message);
+        this.name = "SsrfValidationError";
+    }
 }
 
 const ALLOWED_PROTOCOL = "https:";
@@ -27,26 +27,26 @@ const ALLOWED_PORT = "443";
  * does not touch the network or DNS.
  */
 export function assertSafeUrlShape(rawUrl: string): URL {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    throw new SsrfValidationError("Malformed URL");
-  }
+    let parsed: URL;
+    try {
+        parsed = new URL(rawUrl);
+    } catch {
+        throw new SsrfValidationError("Malformed URL");
+    }
 
-  if (parsed.protocol !== ALLOWED_PROTOCOL) {
-    throw new SsrfValidationError("Only https:// URLs are allowed");
-  }
+    if (parsed.protocol !== ALLOWED_PROTOCOL) {
+        throw new SsrfValidationError("Only https:// URLs are allowed");
+    }
 
-  if (parsed.username || parsed.password) {
-    throw new SsrfValidationError("URLs with embedded credentials are not allowed");
-  }
+    if (parsed.username || parsed.password) {
+        throw new SsrfValidationError("URLs with embedded credentials are not allowed");
+    }
 
-  if (parsed.port && parsed.port !== ALLOWED_PORT) {
-    throw new SsrfValidationError("Only the default HTTPS port is allowed");
-  }
+    if (parsed.port && parsed.port !== ALLOWED_PORT) {
+        throw new SsrfValidationError("Only the default HTTPS port is allowed");
+    }
 
-  return parsed;
+    return parsed;
 }
 
 /**
@@ -56,8 +56,8 @@ export function assertSafeUrlShape(rawUrl: string): URL {
  * generic checks accidentally loosening one of these).
  */
 const KNOWN_METADATA_ADDRESSES = new Set([
-  "169.254.169.254", // AWS/GCP/Azure/DigitalOcean/etc. instance metadata (also link-local)
-  "fd00:ec2::254", // AWS IMDSv2 IPv6 metadata address (also unique-local)
+    "169.254.169.254", // AWS/GCP/Azure/DigitalOcean/etc. instance metadata (also link-local)
+    "fd00:ec2::254", // AWS IMDSv2 IPv6 metadata address (also unique-local)
 ]);
 
 /**
@@ -77,9 +77,9 @@ const KNOWN_METADATA_ADDRESSES = new Set([
  * hand-rolls IP-range logic independently.
  */
 export function classifyIpRange(address: string): string | null {
-  if (net.isIP(address) === 0) return null;
-  if (!ipaddr.isValid(address)) return null;
-  return ipaddr.parse(address).range();
+    if (net.isIP(address) === 0) return null;
+    if (!ipaddr.isValid(address)) return null;
+    return ipaddr.parse(address).range();
 }
 
 /**
@@ -98,22 +98,22 @@ export function classifyIpRange(address: string): string | null {
  * address's own bits, closing a common filter-bypass trick.
  */
 export function isBlockedIp(address: string): boolean {
-  if (KNOWN_METADATA_ADDRESSES.has(address)) return true;
+    if (KNOWN_METADATA_ADDRESSES.has(address)) return true;
 
-  const range = classifyIpRange(address);
-  if (range === null) {
-    // Not a literal IP address at all. Callers should only ever pass
-    // addresses that already came out of DNS resolution, so treat anything
-    // else as unsafe rather than guessing.
-    return true;
-  }
+    const range = classifyIpRange(address);
+    if (range === null) {
+        // Not a literal IP address at all. Callers should only ever pass
+        // addresses that already came out of DNS resolution, so treat anything
+        // else as unsafe rather than guessing.
+        return true;
+    }
 
-  return range !== "unicast";
+    return range !== "unicast";
 }
 
 export interface ResolvedAddress {
-  address: string;
-  family: number;
+    address: string;
+    family: number;
 }
 
 /**
@@ -125,33 +125,33 @@ export interface ResolvedAddress {
  * ones are ever handed to the HTTP client.
  */
 export async function resolveSafeAddresses(hostname: string): Promise<ResolvedAddress[]> {
-  let records: dns.LookupAddress[];
-  try {
-    records = await dns.promises.lookup(hostname, {
-      all: true,
-      verbatim: true,
-    });
-  } catch {
-    throw new SsrfValidationError("Host could not be resolved");
-  }
+    let records: dns.LookupAddress[];
+    try {
+        records = await dns.promises.lookup(hostname, {
+            all: true,
+            verbatim: true,
+        });
+    } catch {
+        throw new SsrfValidationError("Host could not be resolved");
+    }
 
-  const safe = records.filter((record) => !isBlockedIp(record.address));
+    const safe = records.filter((record) => !isBlockedIp(record.address));
 
-  if (safe.length === 0) {
-    throw new SsrfValidationError("Resolved address is not allowed");
-  }
+    if (safe.length === 0) {
+        throw new SsrfValidationError("Resolved address is not allowed");
+    }
 
-  return safe;
+    return safe;
 }
 
 type NodeLookupFunction = (
-  hostname: string,
-  options: dns.LookupOptions,
-  callback: (
-    err: NodeJS.ErrnoException | null,
-    address: string | dns.LookupAddress[],
-    family?: number,
-  ) => void,
+    hostname: string,
+    options: dns.LookupOptions,
+    callback: (
+        err: NodeJS.ErrnoException | null,
+        address: string | dns.LookupAddress[],
+        family?: number,
+    ) => void,
 ) => void;
 
 /**
@@ -166,17 +166,17 @@ type NodeLookupFunction = (
  * that comes from the request's `host`/SNI, not from the lookup function.
  */
 export function createPinnedHttpsAgent(safeAddresses: ResolvedAddress[]): https.Agent {
-  const lookup: NodeLookupFunction = (_hostname, options, callback) => {
-    if (options && options.all) {
-      callback(
-        null,
-        safeAddresses.map((a) => ({ address: a.address, family: a.family })),
-      );
-      return;
-    }
-    const [first] = safeAddresses;
-    callback(null, first.address, first.family);
-  };
+    const lookup: NodeLookupFunction = (_hostname, options, callback) => {
+        if (options && options.all) {
+            callback(
+                null,
+                safeAddresses.map((a) => ({ address: a.address, family: a.family })),
+            );
+            return;
+        }
+        const [first] = safeAddresses;
+        callback(null, first.address, first.family);
+    };
 
-  return new https.Agent({ lookup, keepAlive: false });
+    return new https.Agent({ lookup, keepAlive: false });
 }

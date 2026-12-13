@@ -13,8 +13,8 @@ import { MetricsModule } from "../metrics/metrics.module";
  * its own readiness check.
  */
 @Module({
-  imports: [MetricsModule],
-  controllers: [HealthController],
-  providers: [HealthService],
+    imports: [MetricsModule],
+    controllers: [HealthController],
+    providers: [HealthService],
 })
 export class HealthModule {}

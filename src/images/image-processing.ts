@@ -9,10 +9,10 @@ import sharp from "sharp";
  * parsing the file's bytes.
  */
 export class InvalidImageError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "InvalidImageError";
-  }
+    constructor(message: string) {
+        super(message);
+        this.name = "InvalidImageError";
+    }
 }
 
 /**
@@ -24,10 +24,10 @@ export class InvalidImageError extends Error {
  * the call sites.
  */
 export class ImageTooLargeError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ImageTooLargeError";
-  }
+    constructor(message: string) {
+        super(message);
+        this.name = "ImageTooLargeError";
+    }
 }
 
 // The fixed banner size every stored image is normalized to, regardless of
@@ -67,8 +67,8 @@ const MAX_PIXELS = 25_000_000;
 export const OUTPUT_MIME_TYPE = "image/png";
 
 export interface ProcessedImage {
-  buffer: Buffer;
-  mimeType: string;
+    buffer: Buffer;
+    mimeType: string;
 }
 
 /**
@@ -93,56 +93,58 @@ export interface ProcessedImage {
  * no special-case frame-stripping code is needed.
  */
 export async function processImageForStorage(input: Buffer): Promise<ProcessedImage> {
-  let metadata;
-  try {
-    // `sharp()`'s constructor can throw synchronously (e.g. on an empty
-    // buffer) in addition to `.metadata()` rejecting asynchronously for a
-    // buffer that doesn't decode -- both are handled the same way here.
-    metadata = await sharp(input).metadata();
-  } catch {
-    throw new InvalidImageError("The file could not be decoded as an image");
-  }
+    let metadata;
+    try {
+        // `sharp()`'s constructor can throw synchronously (e.g. on an empty
+        // buffer) in addition to `.metadata()` rejecting asynchronously for a
+        // buffer that doesn't decode -- both are handled the same way here.
+        metadata = await sharp(input).metadata();
+    } catch {
+        throw new InvalidImageError("The file could not be decoded as an image");
+    }
 
-  const { format, width, height } = metadata;
-  if (!format || !ACCEPTED_FORMATS.has(format)) {
-    throw new InvalidImageError(`Unsupported or unrecognized image format: ${format ?? "unknown"}`);
-  }
-  if (!width || !height) {
-    throw new InvalidImageError("Image is missing width/height metadata");
-  }
-  if (width > MAX_DIMENSION_PX || height > MAX_DIMENSION_PX || width * height > MAX_PIXELS) {
-    throw new ImageTooLargeError(
-      `Image dimensions ${width}x${height} exceed the maximum allowed size`,
-    );
-  }
+    const { format, width, height } = metadata;
+    if (!format || !ACCEPTED_FORMATS.has(format)) {
+        throw new InvalidImageError(
+            `Unsupported or unrecognized image format: ${format ?? "unknown"}`,
+        );
+    }
+    if (!width || !height) {
+        throw new InvalidImageError("Image is missing width/height metadata");
+    }
+    if (width > MAX_DIMENSION_PX || height > MAX_DIMENSION_PX || width * height > MAX_PIXELS) {
+        throw new ImageTooLargeError(
+            `Image dimensions ${width}x${height} exceed the maximum allowed size`,
+        );
+    }
 
-  try {
-    const buffer = await sharp(input)
-      // Auto-orients from EXIF orientation metadata and bakes the rotation
-      // into the actual pixels. Must run before the metadata-stripping
-      // re-encode below, or a sideways/upside-down source (common from
-      // phone cameras, especially via the URL-import path) would come out
-      // sideways/upside-down once the orientation tag itself is gone.
-      .rotate()
-      // Center-crop to fill the exact target size rather than distorting
-      // the aspect ratio or leaving letterboxed padding -- a deliberate
-      // product decision: a source image with a very different aspect
-      // ratio (most relevant for the URL-import path, which has no
-      // client-side cropping step at all) has its edges cropped away, not
-      // its content squished.
-      .resize(TARGET_WIDTH, TARGET_HEIGHT, { fit: "cover", position: "centre" })
-      // No `.withMetadata()` call: sharp does not carry source metadata
-      // (EXIF, ICC profiles, etc.) into the re-encoded output by default,
-      // so this also strips everything else besides orientation, which was
-      // already baked into the pixels above.
-      .png()
-      .toBuffer();
-    return { buffer, mimeType: OUTPUT_MIME_TYPE };
-  } catch {
-    // Passed the cheap metadata-only check above but failed during the
-    // actual decode/resize pipeline (e.g. a truncated/corrupt body past the
-    // header) -- still an "not a valid image we can use" case, not a server
-    // error.
-    throw new InvalidImageError("The image could not be processed");
-  }
+    try {
+        const buffer = await sharp(input)
+            // Auto-orients from EXIF orientation metadata and bakes the rotation
+            // into the actual pixels. Must run before the metadata-stripping
+            // re-encode below, or a sideways/upside-down source (common from
+            // phone cameras, especially via the URL-import path) would come out
+            // sideways/upside-down once the orientation tag itself is gone.
+            .rotate()
+            // Center-crop to fill the exact target size rather than distorting
+            // the aspect ratio or leaving letterboxed padding -- a deliberate
+            // product decision: a source image with a very different aspect
+            // ratio (most relevant for the URL-import path, which has no
+            // client-side cropping step at all) has its edges cropped away, not
+            // its content squished.
+            .resize(TARGET_WIDTH, TARGET_HEIGHT, { fit: "cover", position: "centre" })
+            // No `.withMetadata()` call: sharp does not carry source metadata
+            // (EXIF, ICC profiles, etc.) into the re-encoded output by default,
+            // so this also strips everything else besides orientation, which was
+            // already baked into the pixels above.
+            .png()
+            .toBuffer();
+        return { buffer, mimeType: OUTPUT_MIME_TYPE };
+    } catch {
+        // Passed the cheap metadata-only check above but failed during the
+        // actual decode/resize pipeline (e.g. a truncated/corrupt body past the
+        // header) -- still an "not a valid image we can use" case, not a server
+        // error.
+        throw new InvalidImageError("The image could not be processed");
+    }
 }

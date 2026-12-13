@@ -7,10 +7,14 @@ import "./StatusGlyph.css";
  * (colour budget, T-142-F1 item 3).
  */
 export function StatusGlyph({ tone, label }: { tone: "positive" | "warning"; label: string }) {
-  return (
-    <span className="ds-status" data-tone={tone}>
-      <Icon name={tone === "positive" ? "check" : "alert"} size={14} className="ds-status-glyph" />
-      <span>{label}</span>
-    </span>
-  );
+    return (
+        <span className="ds-status" data-tone={tone}>
+            <Icon
+                name={tone === "positive" ? "check" : "alert"}
+                size={14}
+                className="ds-status-glyph"
+            />
+            <span>{label}</span>
+        </span>
+    );
 }

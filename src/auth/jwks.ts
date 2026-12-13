@@ -22,6 +22,6 @@ import { createRemoteJWKSet, type JWTVerifyGetKey } from "jose";
  * already construct.
  */
 export function createJwksKeyGetter(issuerUrl: string): JWTVerifyGetKey {
-  const jwksUrl = new URL(`${issuerUrl.replace(/\/+$/, "")}/protocol/openid-connect/certs`);
-  return createRemoteJWKSet(jwksUrl);
+    const jwksUrl = new URL(`${issuerUrl.replace(/\/+$/, "")}/protocol/openid-connect/certs`);
+    return createRemoteJWKSet(jwksUrl);
 }
