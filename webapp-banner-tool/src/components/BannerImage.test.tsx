@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { BannerImage } from "./BannerImage";
 
@@ -27,5 +27,20 @@ describe("BannerImage", () => {
     fireEvent.error(screen.getByAltText("Banner"));
     rerender(<BannerImage src="https://x.test/b.png" alt="Banner" fallback={fallback} />);
     expect(screen.getByAltText("Banner")).toHaveAttribute("src", "https://x.test/b.png");
+  });
+
+  it("reports the source that failed to load", () => {
+    const onFailed = vi.fn();
+    render(
+      <BannerImage
+        src="https://x.test/a.png"
+        alt="Banner"
+        fallback={fallback}
+        onFailed={onFailed}
+      />,
+    );
+    expect(onFailed).not.toHaveBeenCalled();
+    fireEvent.error(screen.getByAltText("Banner"));
+    expect(onFailed).toHaveBeenCalledExactlyOnceWith("https://x.test/a.png");
   });
 });

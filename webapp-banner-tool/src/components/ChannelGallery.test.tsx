@@ -282,6 +282,22 @@ it("shows the quiet empty tile instead of a banner that fails to load", async ()
   expect(within(first).getByRole("img")).toBeInTheDocument();
 });
 
+it("keeps a broken banner's empty tile after filtering and tries a replaced image again", async () => {
+  page();
+  let [, second] = await rows();
+  fireEvent.error(within(second).getByRole("img"));
+  const search = screen.getByRole("searchbox", { name: "Search channels" });
+  fireEvent.change(search, { target: { value: "no match" } });
+  expect(document.querySelector(".channel-row")).toBeNull();
+  fireEvent.change(search, { target: { value: "" } });
+  [, second] = await rows();
+  expect(within(second).queryByRole("img")).not.toBeInTheDocument();
+  expect(within(second).getByText("No image")).toBeInTheDocument();
+  fireEvent.drop(second, { dataTransfer: { files: [file()], types: ["Files"] } });
+  expect(await within(second).findByRole("img")).toBeInTheDocument();
+  expect(within(second).queryByText("Banner could not be loaded")).not.toBeInTheDocument();
+});
+
 it("selects a row by keyboard and keeps Remove… reachable for it", async () => {
   page();
   const [first, second] = await rows();
