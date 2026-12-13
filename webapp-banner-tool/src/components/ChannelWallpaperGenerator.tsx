@@ -70,8 +70,6 @@ function formData(file: File | null, sourceImageUrl: string, options: Options): 
     if (value !== null && value !== "") body.append(key, String(value));
   return body;
 }
-// Key order matters: useFieldErrors focuses the first of these that carries a
-// message, so this list is kept in visual form order.
 type WallpaperEmptyState = "loading" | "fields" | "error" | "stale";
 // The hint under "Generate channels" while there are no preview rows but a source is set.
 const EMPTY_HINTS: Record<WallpaperEmptyState, string> = {
@@ -80,6 +78,8 @@ const EMPTY_HINTS: Record<WallpaperEmptyState, string> = {
   error: "Try the preview again to enable generating.",
   stale: "Refresh the preview to enable generating.",
 };
+// Key order matters: useFieldErrors focuses the first of these that carries a
+// message, so this list is kept in visual form order.
 const FIELD_IDS = {
   file: "wallpaper-file-upload",
   sourceImageUrl: "wallpaper-source-url",
