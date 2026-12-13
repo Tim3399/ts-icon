@@ -17,6 +17,7 @@ export const LANGUAGE_RULE =
     "Talk to the user in the user's language (German for this user). Everything else (files, commits, messages between agents) is English.";
 
 import crypto from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { poolErrors, titleList } from "./hooks/pools.mjs";
 
 const toLf = (text) => text.replace(/\r\n/g, "\n");
@@ -343,6 +344,20 @@ function rewritePart(text, rules, values) {
         i = j;
     }
     return { text: out.join("\n"), missing: rules.map((r) => r.name).filter((n) => !found.has(n)) };
+}
+
+// One-time migrations (T-139): update and init note them in the manifest ("migrate": [names]) for a project that
+// comes from an old version, sync carries them out once and drops the note. Without a note sync migrates nothing.
+export const MIGRATE_REMOTE_CONTROL = "remote-control-deny";
+
+// Same JSON value, whatever the layout (T-172): a project formatter may re-indent a generated JSON file.
+// false when one side is not valid JSON.
+export function sameJson(a, b) {
+    try {
+        return isDeepStrictEqual(JSON.parse(a), JSON.parse(b));
+    } catch {
+        return false;
+    }
 }
 
 // The file with current pool texts, project block untouched: { text, missing: [names] }.

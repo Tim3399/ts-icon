@@ -78,7 +78,18 @@ function fromMsys(p) {
 export function userConfigWrite(tool, args, cwd) {
     if (!WRITE_TOOLS.includes(tool)) return null;
     const roots = userConfigRoots();
-    if (tool === "Bash" || tool === "PowerShell") return shellConfigWrite(args?.command, roots);
+    if (tool === "Bash" || tool === "PowerShell") {
+        const command = args?.command;
+        if (typeof command !== "string" || !command) return null;
+        // Both readings of "\" count (T-98): path separator (PowerShell, Windows) and shell escape (Bash).
+        // The plain reading first: it is cheap and decides most denies (F-v052s9-3).
+        const write = shellConfigWrite(command, roots);
+        if (write) return write;
+        const escaped = expandBraces(evaluateEscapes(command));
+        if (escaped === null)
+            return "brace expansion over its limit in a command that can name the configuration";
+        return escaped === command ? null : shellConfigWrite(escaped, roots);
+    }
     const file = tool === "NotebookEdit" ? args?.notebook_path : args?.file_path;
     if (typeof file !== "string" || !file) return null;
     const expanded = /^~(?=[/\\]|$)/.test(file) ? os.homedir() + file.slice(1) : file;
@@ -87,6 +98,240 @@ export function userConfigWrite(tool, args, cwd) {
         roots.map(norm).some((r) => target === r || target.startsWith(r + "/")) &&
         !isWorkData(target);
     return hit ? `writing to ${file}` : null;
+}
+
+// Bash quoting evaluated in a form that survives "\" → "/" (T-98, F-v052s1-1, F-v052s7-1). Outside quotes: a letter,
+// digit, "_", "-", "/" or dot as it is, a line continuation (\<newline>) removed, any other character in quotes
+// (a\ b); "\\" and a backslash before "~" are left as they are. Inside double quotes (also $"…") only the line
+// continuation is removed. ANSI-C quoting $'…' is decoded up to its first NUL (bash cuts there) and put in single
+// quotes. Single quotes stay as they are. Line continuations outside quotes go first, in one left-to-right pass that
+// also joins "$", continuations and the quote after them, so "$\<newline>'…'" at any depth is read as $'…'
+// (F-v052s9-2, F-v052s10-2).
+const QUOTED = `\\$?"(?:[^"\\\\]|\\\\[\\s\\S])*"?|\\$'(?:[^'\\\\]|\\\\[\\s\\S])*'?|'[^']*'?`;
+function evaluateEscapes(command) {
+    const CONTINUATION =
+        /\$(?:\\\n)*(?:'(?:[^'\\]|\\[\s\S])*'?|"(?:[^"\\]|\\[\s\S])*"?)|'[^']*'?|"(?:[^"\\]|\\[\s\S])*"?|\\[\s\S]/g;
+    const text = command.replace(CONTINUATION, (m) => {
+        if (m === "\\\n") return "";
+        return m.startsWith("$") ? m.replace(/^\$(?:\\\n)*/, "$") : m;
+    });
+    const ESCAPE = new RegExp(`${QUOTED}|\\\\\\\\|\\\\([^~])`, "g");
+    return text.replace(ESCAPE, (m, c) => {
+        if (m.startsWith("$'")) {
+            const value = ansiC(m.slice(2).replace(/'$/, "")).split("\0")[0];
+            return `'${value.replace(/'/g, `'"'"'`)}'`;
+        }
+        if (/^\$?"/.test(m))
+            return m.replace(/^\$/, "").replace(/\\([\s\S])/g, (e, x) => (x === "\n" ? "" : e));
+        if (c === undefined) return m;
+        if (c === "\n") return "";
+        if (/^[\w./-]$/.test(c)) return c;
+        return c === '"' ? `'"'` : `"${c}"`;
+    });
+}
+
+// Body of $'…' as bash reads it: \xHH, \uHHHH, \UHHHHHHHH, octal \NNN, \cX and the letter escapes; an unknown escape
+// keeps its backslash.
+function ansiC(body) {
+    const LETTERS = {
+        a: "\x07",
+        b: "\b",
+        e: "\x1b",
+        E: "\x1b",
+        f: "\f",
+        n: "\n",
+        r: "\r",
+        t: "\t",
+        v: "\v",
+    };
+    const ESC = /\\(?:([xuU])([0-9a-fA-F]+)|([0-7]{1,3})|c([\s\S])|([\s\S]))/g;
+    return body.replace(ESC, (m, kind, hex, oct, ctl, ch) => {
+        if (kind) {
+            const digits = hex.slice(0, { x: 2, u: 4, U: 8 }[kind]);
+            const code = parseInt(digits, 16);
+            return (code <= 0x10ffff ? String.fromCodePoint(code) : m) + hex.slice(digits.length);
+        }
+        if (oct) return String.fromCharCode(parseInt(oct, 8) & 0xff);
+        if (ctl) return String.fromCharCode(ctl.charCodeAt(0) & 0x1f);
+        if (ch in LETTERS) return LETTERS[ch];
+        return /^['"?\\]$/.test(ch) ? ch : m;
+    });
+}
+
+// Brace expansion as bash does it before tilde expansion: every shell word with an unquoted {a,b} or {x..y} becomes
+// its expansions, separated by spaces ({a,{b,c}} nested, ${…} untouched). Bounded (F-v052s9-3): a word longer than
+// MAX_WORD, with more than MAX_BRACE expansions or beyond MAX_TEXT expanded characters stays unexpanded. Fail closed
+// (F-v052s9-1, F-v052s10-1): if that happens outside a heredoc body or in a body a shell runs (bash <<EOF), and the
+// whole command can name a configuration location (namesConfig), the result is null, which userConfigWrite denies.
+// Bodies read by other programs are data (JSON, minified JS): expanded too, but never denied for size.
+const MAX_BRACE = 256;
+const MAX_WORD = 8192;
+const MAX_TEXT = 1 << 22;
+function expandBraces(text) {
+    if (!text.includes("{")) return text;
+    const WORD = /(?:"(?:[^"\\]|\\[\s\S])*"?|'[^']*'?|[^\s"'<>;|&])+/g;
+    let budget = MAX_TEXT;
+    let limited = false;
+    const expand = (counts) => (word) => {
+        if (!word.includes("{")) return word;
+        const out = word.length <= MAX_WORD && budget > 0 ? braceWords(word) : null;
+        if (!out) {
+            if (counts) limited = true;
+            return word;
+        }
+        const joined = out.join(" ");
+        budget -= joined.length;
+        return joined;
+    };
+    const parts = heredocParts(text).map(([part, data]) => part.replace(WORD, expand(!data)));
+    return limited && namesConfig(text) ? null : parts.join("");
+}
+
+// Can the command name a configuration location? A home or variable spelling (~, $HOME, $env:USERPROFILE, %APPDATA% …),
+// the home path in either spelling, or a fragment of .claude, .codex or AppData, read with braces, commas and quotes
+// removed (.cla{u,v}de → .clauvde).
+function namesConfig(text) {
+    const t = text
+        .replace(/[{}"',]/g, "")
+        .replace(/\\/g, "/")
+        .toLowerCase();
+    if (
+        /~|\$\{?(?:env:)?(?:home|userprofile|appdata)|%(?:userprofile|appdata)%|\.cl|\.co|appd/.test(
+            t,
+        )
+    )
+        return true;
+    const home = os.homedir().replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+    return [home, home.replace(/^([a-z]):/, "/$1")].some((h) => t.includes(h));
+}
+
+// Programs that run a heredoc body as shell commands (after sudo, env and the like).
+const SHELLS = /^(?:(?:ba|da|k|z|c|tc|fi)?sh|source|\.|eval|xargs|pwsh|powershell)$/;
+const PREFIXES = /^(?:sudo|command|builtin|env|exec|nohup|time|nice|-\S*|\w+=\S*)$/;
+function runsShell(text, at) {
+    const head = text.slice(0, at);
+    const start = Math.max(...[";", "|", "&", "\n", "(", "`"].map((c) => head.lastIndexOf(c))) + 1;
+    const words = head.slice(start).trim().split(/\s+/);
+    const program = words.find((w) => w && !PREFIXES.test(w)) ?? "";
+    return SHELLS.test(program.replace(/^.*[/\\]/, "").replace(/\.exe$/i, ""));
+}
+
+// The text in pieces [text, isDataBody]. A body starts after the line of its "<<" or "<<-" operator (outside quotes)
+// and ends at the line equal to the unquoted delimiter word; without that line nothing counts as a body. A body that a
+// shell runs (runsShell) is not data.
+function heredocParts(text) {
+    const TOKEN =
+        /"(?:[^"\\]|\\[\s\S])*"?|'[^']*'?|\\[\s\S]|<<<|<<(-?)[ \t]*((?:"[^"\n]*"|'[^'\n]*'|\\.|[^\s<>;|&()"'\\])+)|\n/g;
+    const parts = [];
+    const pending = [];
+    let from = 0;
+    let m;
+    while ((m = TOKEN.exec(text))) {
+        if (m[2])
+            pending.push({
+                tabs: m[1] === "-",
+                word: m[2].replace(/["'\\]/g, ""),
+                shell: runsShell(text, m.index),
+            });
+        if (m[0] !== "\n" || !pending.length) continue;
+        let at = m.index + 1;
+        const start = at;
+        const data = !pending.some((p) => p.shell);
+        while (pending.length) {
+            const { tabs, word } = pending.shift();
+            let end = -1;
+            for (let line = at; line <= text.length; ) {
+                const stop = text.indexOf("\n", line);
+                const next = stop < 0 ? text.length : stop;
+                const content = text.slice(line, next);
+                if ((tabs ? content.replace(/^\t+/, "") : content) === word) {
+                    end = stop < 0 ? text.length : stop + 1;
+                    break;
+                }
+                if (stop < 0) break;
+                line = stop + 1;
+            }
+            if (end < 0) return [[text, false]];
+            at = end;
+        }
+        parts.push([text.slice(from, start), false], [text.slice(start, at), data]);
+        from = at;
+        TOKEN.lastIndex = at;
+    }
+    parts.push([text.slice(from), false]);
+    return parts;
+}
+
+// The expansions of one word, or null when there are more than MAX_BRACE. Matching braces and top-level commas are
+// found in one pass with a stack; every expansion step then works on known positions.
+function braceWords(word) {
+    const close = new Map();
+    const commas = new Map();
+    const stack = [];
+    let quote = null;
+    for (let i = 0; i < word.length; i++) {
+        const ch = word[i];
+        if (quote) {
+            if (ch === "\\" && quote === '"') i++;
+            else if (ch === quote) quote = null;
+        } else if (ch === '"' || ch === "'") quote = ch;
+        else if (ch === "\\") i++;
+        else if (ch === "{") stack.push({ at: i, param: word[i - 1] === "$" });
+        else if (ch === "}" && stack.length) close.set(stack.pop().at, i);
+        else if (ch === "," && stack.length && !stack.at(-1).param) {
+            const open = stack.at(-1).at;
+            if (!commas.has(open)) commas.set(open, []);
+            commas.get(open).push(i);
+        }
+    }
+    // Expansions of word[from, to): concatenation of literal runs and groups, cut off above MAX_BRACE.
+    const range = (from, to) => {
+        let list = [""];
+        let literal = from;
+        for (let i = from; i < to; i++) {
+            const end = close.get(i);
+            if (end === undefined || end >= to || word[i - 1] === "$") continue;
+            const cuts = commas.get(i);
+            let alternatives;
+            if (cuts) {
+                alternatives = [];
+                const bounds = [i, ...cuts, end];
+                for (let k = 0; k + 1 < bounds.length; k++) {
+                    const sub = range(bounds[k] + 1, bounds[k + 1]);
+                    if (!sub) return null;
+                    alternatives.push(...sub);
+                    if (alternatives.length > MAX_BRACE) return null;
+                }
+            } else alternatives = end - i < 48 ? sequence(word.slice(i + 1, end)) : null;
+            if (!alternatives) continue;
+            if (list.length * alternatives.length > MAX_BRACE) return null;
+            const run = word.slice(literal, i);
+            list = list.flatMap((p) => alternatives.map((a) => p + run + a));
+            literal = end + 1;
+            i = end;
+        }
+        const run = word.slice(literal, to);
+        return list.map((p) => p + run);
+    };
+    return range(0, word.length);
+}
+
+// {1..5}, {a..e}, {10..1..3}: the elements as strings, or null if the text is no sequence.
+function sequence(inner) {
+    const m = /^(-?\d+|[a-zA-Z])\.\.(-?\d+|[a-zA-Z])(?:\.\.(-?\d+))?$/.exec(inner);
+    if (!m || /\d/.test(m[1]) !== /\d/.test(m[2])) return null;
+    const numeric = /\d/.test(m[1]);
+    const from = numeric ? Number(m[1]) : m[1].charCodeAt(0);
+    const to = numeric ? Number(m[2]) : m[2].charCodeAt(0);
+    const step = Math.abs(Number(m[3] ?? 1)) || 1;
+    const list = [];
+    for (
+        let v = from;
+        (from <= to ? v <= to : v >= to) && list.length <= MAX_BRACE;
+        v += from <= to ? step : -step
+    )
+        list.push(numeric ? String(v) : String.fromCharCode(v));
+    return list;
 }
 
 // Heuristic for shell commands, deliberately without a full parser. It detects targets in the config roots of:
@@ -100,8 +345,9 @@ export function userConfigWrite(tool, args, cwd) {
 // (both slashes, case-insensitive on Windows, also /c/Users/…). Reading (cat, Get-Content, ls) stays allowed.
 // Exceptions (D-79): projects/<project>/memory/** and plans/** in <Home>/.claude, checked on the resolved path
 // (~/.claude/plans/../settings.json stays denied).
+// The escaped reading (evaluateEscapes, expandBraces) adds bash quoting, $'…' and brace expansion; a deny needs one reading.
 // Limits: paths in own variables, cd + relative path, scripts (python -c, node -e), xargs, symlinks/junctions,
-// 8.3 short names, program with path (/usr/bin/cp), ; | & inside strings.
+// 8.3 short names, program with path (/usr/bin/cp), ; | & inside strings, globs (~/.cl?ude), command substitution.
 function shellConfigWrite(command, roots) {
     if (typeof command !== "string" || !command) return null;
     const home = os.homedir();

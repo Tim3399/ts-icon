@@ -17,7 +17,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { BRANCH_HINT, branchTargets, checkBranchName } from "./branch-name.mjs";
+import { BRANCH_HINT, IMPLICIT_HINT, branchTargets, checkBranchName } from "./branch-name.mjs";
 import { WRITE_TOOLS, deny, fail, readHookInput, userConfigWrite } from "./user-config.mjs";
 import { idPart, normalizeStatus, readFieldValues, readWorkState } from "./work-state.mjs";
 import { POOL_LIMITS } from "./pools.mjs";
@@ -48,9 +48,11 @@ try {
     // the harness outside any tool call; created through the shell, a worktree-… name is denied like every other
     // non-conformant name, the rename git branch -m <old> <conformant name> passes (see branchTargets).
     if (tool === "Bash" || tool === "PowerShell") {
-        for (const name of branchTargets(input.tool_input?.command)) {
+        const implicit = new Set();
+        for (const name of branchTargets(input.tool_input?.command, implicit)) {
             const reason = checkBranchName(name);
-            if (reason) deny(`Branch "${name}" is not allowed: ${reason}. ${BRANCH_HINT}`);
+            const how = implicit.has(name) ? ` ${IMPLICIT_HINT}` : "";
+            if (reason) deny(`Branch "${name}" is not allowed: ${reason}.${how} ${BRANCH_HINT}`);
         }
     }
     if (WRITE_TOOLS.includes(tool)) process.exit(0);

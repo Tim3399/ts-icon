@@ -41,7 +41,7 @@
 // idleConfig(config) → { enabled: false (opt-in, D-186), minutes: 15, pollSeconds: 30, watchSeconds: 3300 } after validation (§7).
 // sessionsDir(env) → <CLAUDE_CONFIG_DIR or ~/.claude>/sessions.  readSessions(dir) → { <hostSessionId>: session|"unknown" }
 // (scanSessions(dir) → { sessions, warnings }).
-// pidAlive(pid) → process.kill(pid, 0) succeeds (EPERM counts as alive).
+// pidAlive(pid) → process.kill(pid, 0) succeeds (EPERM counts as alive); a Linux zombie (/proc state Z) is gone.
 //
 // Implementation rules (D-108-1):
 // - A dead chat is `unloaded`, or `idle` with now − since ≥ N minutes. `busy` and `unknown` are never dead.
@@ -132,6 +132,14 @@ export function sessionsDir(env = process.env) {
 
 export function pidAlive(pid) {
     if (!Number.isInteger(pid) || pid <= 0) return false;
+    // A Linux zombie counts as gone: where PID 1 does not reap, kill(pid, 0) still finds a dead chat process (T-161).
+    // State field of /proc/<pid>/stat: the first one after the ")" of comm.
+    try {
+        const stat = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
+        if (stat.slice(stat.lastIndexOf(")") + 1).trim()[0] === "Z") return false;
+    } catch {
+        // no procfs (Windows, macOS) or no such process: kill decides
+    }
     try {
         process.kill(pid, 0);
         return true;

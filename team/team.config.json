@@ -37,8 +37,8 @@
                 "process.chdir('webapp-banner-tool');process.exitCode=require('child_process').spawnSync('npm install --package-lock-only --ignore-scripts --prefer-offline --no-audit --no-fund',{shell:true,stdio:'inherit'}).status??1"
             ],
             ["npm", "test"],
-            ["npx", "--yes", "@tim/agent-team@0.4.2", "check-format"],
-            ["npx", "--yes", "@tim/agent-team@0.4.2", "check-changelog"]
+            ["npx", "--yes", "@tim/agent-team@0.5.3", "check-format"],
+            ["npx", "--yes", "@tim/agent-team@0.5.3", "check-changelog"]
         ],
         "versionFiles": [
             {
