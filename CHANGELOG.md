@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-14
+
 ### Fixed
 
 - CI passes the job's GitHub token to the editorconfig-checker binary download in `npm run check:format`, so the check no longer fails when the runner's shared unauthenticated GitHub API rate limit is exhausted (T-153).
