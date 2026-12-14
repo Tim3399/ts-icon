@@ -36,6 +36,8 @@ jobs:
             - run: npm ci --prefix webapp-banner-tool
             - run: npm run db:generate
             - run: npm run check:format
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
             - run: npm run lint
             - run: npm run lint --prefix webapp-banner-tool
             - run: npm run typecheck
